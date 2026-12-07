@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a3e2b">
+  <title>Unser Familien-Kochbuch</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="buch" aria-live="polite">
+    <div id="seite-unten" class="seite"></div>
+    <div id="seite-oben" class="seite"></div>
+  </main>
+
+  <nav id="leiste">
+    <button id="zurueck" aria-label="Vorherige Seite">‹</button>
+    <button id="inhalt-knopf">Inhalt</button>
+    <span id="seitenzahl"></span>
+    <button id="neu-knopf">＋ Rezept</button>
+    <button id="weiter" aria-label="Nächste Seite">›</button>
+  </nav>
+
+  <!-- Formular: neues Rezept -->
+  <dialog id="formular">
+    <form id="rezept-form" method="dialog">
+      <h2>Neues Rezept</h2>
+
+      <div id="anmeldung">
+        <label for="f-passwort">Familienpasswort</label>
+        <input id="f-passwort" type="password" autocomplete="current-password">
+        <label class="haken"><input id="f-merken" type="checkbox" checked> Auf diesem Gerät merken</label>
+      </div>
+
+      <label for="f-titel">Name des Rezepts *</label>
+      <input id="f-titel" required placeholder="z. B. Omas Apfelkuchen">
+
+      <label for="f-foto">Foto</label>
+      <label class="foto-wahl" for="f-foto">
+        <img id="f-vorschau" alt="" hidden>
+        <span id="f-foto-text">📷 Foto aufnehmen oder auswählen</span>
+      </label>
+      <input id="f-foto" type="file" accept="image/*" hidden>
+
+      <label for="f-zutaten">Zutaten * <small>(eine pro Zeile)</small></label>
+      <textarea id="f-zutaten" required rows="6" placeholder="200 g Mehl&#10;3 Eier"></textarea>
+
+      <label for="f-zubereitung">Zubereitung * <small>(ein Schritt pro Zeile)</small></label>
+      <textarea id="f-zubereitung" required rows="6" placeholder="Ofen auf 180 °C vorheizen.&#10;Mehl und Eier verrühren."></textarea>
+
+      <details>
+        <summary>Mehr Angaben (optional)</summary>
+        <label for="f-von">Von wem?</label>
+        <input id="f-von" placeholder="z. B. Oma Hilde">
+        <label for="f-kategorie">Kategorie</label>
+        <select id="f-kategorie">
+          <option>Hauptgericht</option><option>Vorspeise</option><option>Suppe</option><option>Salat</option>
+          <option>Beilage</option><option>Kuchen &amp; Gebäck</option><option>Dessert</option>
+          <option>Frühstück</option><option>Getränk</option><option selected>Sonstiges</option>
+        </select>
+        <label for="f-portionen">Portionen</label>
+        <input id="f-portionen" inputmode="numeric" placeholder="4">
+        <label for="f-zeit">Zubereitungszeit</label>
+        <input id="f-zeit" placeholder="45 Minuten">
+        <label for="f-notizen">Tipps &amp; Notizen</label>
+        <textarea id="f-notizen" rows="3"></textarea>
+      </details>
+
+      <p id="f-meldung" role="status"></p>
+      <div class="knoepfe">
+        <button type="button" id="f-abbrechen">Abbrechen</button>
+        <button type="submit" id="f-speichern">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Was essen wir? (Gerichte wischen) -->
+  <div id="wischen" hidden>
+    <header class="w-kopf">
+      <button id="w-schliessen" aria-label="Schließen">✕</button>
+      <span id="w-titel">Was essen wir?</span>
+      <button id="w-person" aria-label="Person wechseln"></button>
+    </header>
+    <section id="w-inhalt"></section>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="krypto.js"></script>
+  <script src="app.js"></script>
+  <script src="wischen.js"></script>
+</body>
+</html>

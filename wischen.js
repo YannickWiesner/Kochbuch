@@ -1,0 +1,245 @@
+// ======================================================================
+//  "Was essen wir?" – jeder wischt Gerichte nach rechts (mag ich) oder
+//  links (lieber nicht). Gerichte, die ALLE mögen, werden angezeigt.
+//  Die Stimmen liegen kurzzeitig in der Datei abstimmung.json im Repo
+//  und verfallen automatisch nach KOCHBUCH.rundeStunden Stunden.
+// ======================================================================
+const W_DATEI = "abstimmung.json";
+const wFenster = document.getElementById("wischen");
+const wInhalt = document.getElementById("w-inhalt");
+let wIch = localStorage.getItem("kochbuch-ich") || "";
+let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 1 | 0 }
+let wStapel = [];       // noch zu wischende Rezepte
+let wStand = null;      // zuletzt geladener Stand der Abstimmung
+
+const wPersonen = () => KOCHBUCH.personen || ["Mama & Pa", "Yannick", "Jana"];
+const wLeer = () => ({ gestartet: new Date().toISOString(), stimmen: {} });
+const wAbgelaufen = (d) => !d.gestartet || Date.now() - new Date(d.gestartet) > (KOCHBUCH.rundeStunden || 48) * 3600e3;
+
+// ---------- GitHub: Abstimmung lesen / schreiben ----------
+async function wLaden(token) {
+  const url = `https://api.github.com/repos/${repoErmitteln()}/contents/${W_DATEI}?ref=${KOCHBUCH.branch}`;
+  const a = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
+  if (a.status === 404) return { daten: wLeer(), sha: null };
+  if (a.status === 401) throw new Error("schluessel");
+  if (!a.ok) throw new Error(`GitHub-Fehler ${a.status}`);
+  const j = await a.json();
+  let daten;
+  try { daten = JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g, "")))); } catch { daten = wLeer(); }
+  if (wAbgelaufen(daten)) daten = wLeer();
+  daten.stimmen = daten.stimmen || {};
+  return { daten, sha: j.sha };
+}
+
+// veraendern(daten) passt die Daten an; bei gleichzeitigem Speichern wird neu geladen und wiederholt
+async function wSpeichern(token, veraendern, nachricht) {
+  for (let versuch = 0; versuch < 4; versuch++) {
+    const { daten, sha } = await wLaden(token);
+    const neu = veraendern(daten);
+    const a = await fetch(`https://api.github.com/repos/${repoErmitteln()}/contents/${W_DATEI}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
+      body: JSON.stringify({ message: nachricht, content: zuBase64(JSON.stringify(neu, null, 2) + "\n"), branch: KOCHBUCH.branch, ...(sha ? { sha } : {}) }),
+    });
+    if (a.ok) return neu;
+    if (a.status === 401) throw new Error("schluessel");
+    if (a.status !== 409 && a.status !== 422) throw new Error(`GitHub-Fehler ${a.status}`);
+    await new Promise((r) => setTimeout(r, 500 + Math.random() * 1000));
+  }
+  throw new Error("Gerade speichern zu viele gleichzeitig – bitte nochmal versuchen");
+}
+
+// ---------- Bildschirme ----------
+function wischenOeffnen() {
+  if (!KOCHBUCH.schluessel || !repoErmitteln()) {
+    if (confirm("Das Familienpasswort ist noch nicht eingerichtet. Jetzt einrichten? (nur für den Besitzer)")) location.href = "schluessel.html";
+    return;
+  }
+  if (!rezepte.length) { alert("Es gibt noch keine Rezepte zum Wischen."); return; }
+  wFenster.hidden = false;
+  document.body.classList.add("wischen-offen");
+  wIch && gemerkterToken() ? wStarten() : wWerBistDu();
+}
+document.getElementById("w-schliessen").onclick = async () => {
+  if (Object.keys(wMeine).length) await wMeineSpeichern(true);
+  wFenster.hidden = true;
+  document.body.classList.remove("wischen-offen");
+};
+document.getElementById("w-person").onclick = () => wWerBistDu();
+
+function wKopf() {
+  document.getElementById("w-person").textContent = wIch ? `👤 ${wIch}` : "";
+}
+
+function wWerBistDu(fehler = "") {
+  wKopf();
+  const brauchtPw = !gemerkterToken();
+  wInhalt.innerHTML = `<div class="w-mitte">
+      ${brauchtPw ? `<label class="w-label" for="w-pw">Familienpasswort</label><input id="w-pw" type="password" autocomplete="current-password">` : ""}
+      <h2>Wer bist du?</h2>
+      <div class="w-personen">${wPersonen().map((p) =>
+        `<button class="w-wer ${p === wIch ? "aktiv" : ""}" data-person="${esc(p)}">${esc(p)}</button>`).join("")}</div>
+      <p class="w-fehler">${esc(fehler)}</p>
+    </div>`;
+  wInhalt.querySelectorAll("[data-person]").forEach((b) => (b.onclick = async () => {
+    if (brauchtPw) {
+      b.disabled = true; b.textContent = "Moment …";
+      try {
+        localStorage.setItem("kochbuch-token", await entschluesseln(KOCHBUCH.schluessel, document.getElementById("w-pw").value));
+      } catch {
+        return wWerBistDu("Das Passwort stimmt nicht.");
+      }
+    }
+    if (b.dataset.person !== wIch) wMeine = {};
+    wIch = b.dataset.person;
+    localStorage.setItem("kochbuch-ich", wIch);
+    wStarten();
+  }));
+}
+
+async function wStarten() {
+  wKopf();
+  wInhalt.innerHTML = `<div class="w-mitte"><p>Lade die Runde …</p></div>`;
+  try {
+    wStand = (await wLaden(gemerkterToken())).daten;
+  } catch (e) {
+    return wFehler(e);
+  }
+  const schon = { ...(wStand.stimmen[wIch] || {}), ...wMeine };
+  wStapel = rezepte.filter((r) => r.id && !(r.id in schon));
+  wKarte();
+}
+
+function wKarte() {
+  if (!wStapel.length) return wFertig();
+  const r = wStapel[0];
+  const bild = sichereUrl(r.bild);
+  const naechste = wStapel[1];
+  const bild2 = naechste && sichereUrl(naechste.bild);
+  wInhalt.innerHTML = `
+    <div class="w-stapel">
+      ${naechste ? `<div class="w-karte hinten">${bild2 ? `<img src="${esc(bild2)}" alt="">` : `<div class="w-ohne">🍲</div>`}</div>` : ""}
+      <div class="w-karte" id="w-karte">
+        ${bild ? `<img src="${esc(bild)}" alt="" draggable="false">` : `<div class="w-ohne">🍲</div>`}
+        <div class="w-name"><strong>${esc(r.titel)}</strong>${r.kategorie ? `<span>${esc(r.kategorie)}</span>` : ""}</div>
+        <div class="w-stempel ja">LECKER</div><div class="w-stempel nein">NÖ</div>
+      </div>
+    </div>
+    <p class="w-rest">noch ${wStapel.length}</p>
+    <div class="w-knoepfe">
+      <button class="w-nein" aria-label="Lieber nicht">✕</button>
+      <button class="w-ergebnis-knopf">Ergebnis</button>
+      <button class="w-ja" aria-label="Mag ich">♥</button>
+    </div>`;
+  const karte = document.getElementById("w-karte");
+  wInhalt.querySelector(".w-nein").onclick = () => wWisch(karte, 0);
+  wInhalt.querySelector(".w-ja").onclick = () => wWisch(karte, 1);
+  wInhalt.querySelector(".w-ergebnis-knopf").onclick = () => wFertig();
+
+  // Ziehen mit Finger oder Maus
+  let x0 = null, y0 = 0, dx = 0;
+  karte.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; karte.setPointerCapture(e.pointerId); karte.style.transition = "none"; };
+  karte.onpointermove = (e) => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    const dy = (e.clientY - y0) * 0.3;
+    karte.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 15}deg)`;
+    karte.querySelector(".ja").style.opacity = Math.max(0, dx / 100);
+    karte.querySelector(".nein").style.opacity = Math.max(0, -dx / 100);
+  };
+  karte.onpointerup = karte.onpointercancel = () => {
+    if (x0 === null) return;
+    x0 = null;
+    karte.style.transition = "";
+    if (Math.abs(dx) > 90) wWisch(karte, dx > 0 ? 1 : 0);
+    else { karte.style.transform = ""; karte.querySelectorAll(".w-stempel").forEach((s) => (s.style.opacity = 0)); }
+  };
+}
+
+function wWisch(karte, mag) {
+  const r = wStapel.shift();
+  wMeine[r.id] = mag;
+  karte.style.transition = "transform .35s ease-in";
+  karte.querySelector(mag ? ".ja" : ".nein").style.opacity = 1;
+  karte.style.transform = `translate(${mag ? 150 : -150}vw, 0) rotate(${mag ? 30 : -30}deg)`;
+  setTimeout(wKarte, 250);
+  // Zwischendurch speichern, damit nichts verloren geht
+  if (Object.keys(wMeine).length >= 8) wMeineSpeichern(true);
+}
+
+async function wMeineSpeichern(leise = false) {
+  const meine = wMeine;
+  if (!Object.keys(meine).length) return;
+  wMeine = {};
+  try {
+    wStand = await wSpeichern(gemerkterToken(), (d) => {
+      d.stimmen[wIch] = { ...(d.stimmen[wIch] || {}), ...meine };
+      return d;
+    }, `Abstimmung: ${wIch}`);
+  } catch (e) {
+    wMeine = { ...meine, ...wMeine };   // nicht verlieren, beim nächsten Mal erneut versuchen
+    if (!leise) throw e;
+  }
+}
+
+async function wFertig() {
+  wInhalt.innerHTML = `<div class="w-mitte"><p>Speichere deine Stimmen …</p></div>`;
+  try {
+    await wMeineSpeichern();
+    wStand = (await wLaden(gemerkterToken())).daten;
+  } catch (e) {
+    return wFehler(e);
+  }
+  const personen = wPersonen();
+  const st = wStand.stimmen;
+  const treffer = rezepte.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
+  const status = personen.map((p) => {
+    const n = Object.keys(st[p] || {}).filter((id) => rezepte.some((r) => r.id === id)).length;
+    const fertig = n >= rezepte.length;
+    return `<li>${fertig ? "✅" : "⏳"} ${esc(p)} <span>${n} / ${rezepte.length}</span></li>`;
+  }).join("");
+  const alleFertig = personen.every((p) => rezepte.every((r) => st[p] && r.id in st[p]));
+  const bis = new Date(new Date(wStand.gestartet).getTime() + (KOCHBUCH.rundeStunden || 48) * 3600e3);
+
+  wInhalt.innerHTML = `<div class="w-ergebnis">
+      <h2>${treffer.length ? `🎉 ${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}` : "Noch kein Treffer"}</h2>
+      <p class="w-klein">${treffer.length ? "Diese Gerichte mögen alle:" : alleFertig ? "Es gibt kein Gericht, das alle mögen. Neue Runde?" : "Sobald alle gewischt haben, steht hier, was alle mögen."}</p>
+      <ul class="w-treffer">${treffer.map((r) => {
+        const b = sichereUrl(r.bild);
+        return `<li><a href="#" data-zu="${esc(r.id)}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong></a></li>`;
+      }).join("")}</ul>
+      <h3>Wer hat schon gewischt?</h3>
+      <ul class="w-status">${status}</ul>
+      <p class="w-klein">Diese Runde läuft bis ${bis.toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr. Danach verfallen alle Stimmen automatisch und es beginnt eine neue Runde.</p>
+      <div class="w-unten">
+        ${wStapel.length ? `<button id="w-weiter">Weiter wischen</button>` : ""}
+        <button id="w-neu" class="w-zweit">Neue Runde starten</button>
+      </div>
+    </div>`;
+  wInhalt.querySelectorAll("[data-zu]").forEach((a) => (a.onclick = (e) => {
+    e.preventDefault();
+    const nr = rezepte.findIndex((r) => r.id === a.dataset.zu) + 2;
+    document.getElementById("w-schliessen").click();
+    gehe(nr);
+  }));
+  const weiter = document.getElementById("w-weiter");
+  if (weiter) weiter.onclick = () => wKarte();
+  document.getElementById("w-neu").onclick = async () => {
+    if (!confirm("Alle Stimmen von allen löschen und neu anfangen?")) return;
+    try {
+      await wSpeichern(gemerkterToken(), () => wLeer(), "Abstimmung: neue Runde");
+      wMeine = {};
+      wStarten();
+    } catch (e) { wFehler(e); }
+  };
+}
+
+function wFehler(e) {
+  if (e.message === "schluessel") {
+    localStorage.removeItem("kochbuch-token");
+    return wWerBistDu("Der GitHub-Schlüssel ist abgelaufen oder ungültig. Bitte beim Kochbuch-Besitzer melden.");
+  }
+  wInhalt.innerHTML = `<div class="w-mitte"><p class="w-fehler">Das hat nicht geklappt: ${esc(e.message)}</p>
+    <button class="w-wer" id="w-nochmal">Nochmal versuchen</button></div>`;
+  document.getElementById("w-nochmal").onclick = () => wStarten();
+}

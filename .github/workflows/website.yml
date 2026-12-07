@@ -1,0 +1,37 @@
+# Baut die Website und veröffentlicht sie auf GitHub Pages.
+name: Website veröffentlichen
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [abstimmung.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Rezept-Verzeichnis erzeugen
+        run: node scripts/verzeichnis-bauen.js
+      - name: Seite zusammenstellen
+        run: |
+          mkdir _site
+          cp -r index.html schluessel.html style.css app.js wischen.js config.js krypto.js rezepte _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v5

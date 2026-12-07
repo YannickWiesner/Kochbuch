@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kochbuch – Schlüssel verschlüsseln</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 30px auto; padding: 0 16px; color: #3b2a20; background: #fbf6ec; }
+    label { display: block; margin: 16px 0 4px; font-weight: 600; }
+    input, textarea { width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #d8c7a8; border-radius: 8px; box-sizing: border-box; }
+    textarea { height: 140px; font-family: monospace; font-size: .85rem; }
+    button { margin-top: 16px; padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 99px; background: #7a3e2b; color: #fff; cursor: pointer; }
+    .warnung { background: #fff3cd; padding: 10px 14px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>🔐 GitHub-Schlüssel verschlüsseln</h1>
+  <p class="warnung">Nur für den Besitzer des Kochbuchs, einmalig. Der Token wird hier im Browser mit dem Familienpasswort verschlüsselt und nur verschlüsselt im Kochbuch gespeichert. Das Passwort selbst wird nirgends gespeichert.</p>
+
+  <label for="token">GitHub-Token (beginnt mit <code>github_pat_</code>)</label>
+  <input id="token" type="password" autocomplete="off">
+
+  <label for="pw">Familienpasswort</label>
+  <input id="pw" type="password" autocomplete="new-password">
+  <small>Tipp: je länger, desto sicherer – z. B. ein kurzer Satz.</small>
+
+  <label for="pw2">Familienpasswort wiederholen</label>
+  <input id="pw2" type="password" autocomplete="new-password">
+
+  <button id="los">Verschlüsseln und im Kochbuch speichern</button>
+  <p id="status"></p>
+
+  <script src="config.js"></script>
+  <script src="krypto.js"></script>
+  <script>
+    const status = (t, ok) => { const s = document.getElementById("status"); s.textContent = t; s.style.color = ok === false ? "#b3261e" : ok ? "#1e7a34" : ""; };
+    const b64utf8 = (t) => { const b = new TextEncoder().encode(t); let s = ""; b.forEach((x) => (s += String.fromCharCode(x))); return btoa(s); };
+    document.getElementById("los").onclick = async () => {
+      const token = document.getElementById("token").value.trim();
+      const pw = document.getElementById("pw").value;
+      if (!token || !pw) return status("Bitte Token und Passwort eingeben.", false);
+      if (pw !== document.getElementById("pw2").value) return status("Die beiden Passwörter sind nicht gleich.", false);
+      const knopf = document.getElementById("los");
+      knopf.disabled = true;
+      try {
+        status("Verschlüssele …");
+        const paket = await verschluesseln(token, pw);
+        // config.js direkt im Repo aktualisieren – mit dem Token selbst
+        status("Speichere im Kochbuch …");
+        const url = `https://api.github.com/repos/${KOCHBUCH.repo}/contents/config.js`;
+        const kopf = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+        const alt = await fetch(`${url}?ref=${KOCHBUCH.branch}`, { headers: kopf, cache: "no-store" });
+        if (alt.status === 401) throw new Error("Der Token ist ungültig. Bitte nochmal genau kopieren.");
+        if (alt.status === 404) throw new Error(`Repo ${KOCHBUCH.repo} nicht gefunden – hat der Token Zugriff auf genau dieses Repo?`);
+        if (!alt.ok) throw new Error(`GitHub-Fehler ${alt.status}`);
+        const j = await alt.json();
+        const text = new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+        const neu = text.replace(/^  schluessel: .*,$/m, `  schluessel: ${JSON.stringify(paket)},`);
+        const put = await fetch(url, { method: "PUT", headers: kopf,
+          body: JSON.stringify({ message: "Familienpasswort eingerichtet", content: b64utf8(neu), sha: j.sha, branch: KOCHBUCH.branch }) });
+        if (put.status === 403) throw new Error("Der Token darf nicht schreiben. Bei „Contents“ muss „Read and write“ stehen.");
+        if (!put.ok) throw new Error(`GitHub-Fehler ${put.status}`);
+        document.getElementById("token").value = "";
+        status("✅ Fertig! In 1–2 Minuten können alle mit dem Familienpasswort Rezepte eintragen.", true);
+      } catch (e) {
+        status(e.message, false);
+      } finally {
+        knopf.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>
