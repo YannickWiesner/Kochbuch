@@ -30,6 +30,9 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html schluessel.html qr.html qrcode.js style.css app.js wischen.js config.js krypto.js rezepte _site/
+          # Neue Version erzwingen: Handys sollen nicht alte Dateien aus dem Zwischenspeicher nehmen
+          V="${GITHUB_SHA::8}"
+          sed -i -E "s/(src|href)=\"([a-z]+\.(js|css))\"/\1=\"\2?v=$V\"/g" _site/*.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

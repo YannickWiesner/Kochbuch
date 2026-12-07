@@ -177,8 +177,9 @@ function fotoZuruecksetzen(url = "") {
   $("f-foto-text").textContent = url ? "📷 Anderes Foto wählen" : "📷 Foto aufnehmen oder auswählen";
 }
 
-function formularOeffnen(r = null) {
+async function formularOeffnen(r = null) {
   if (!eingerichtet()) return;
+  await qrLaeuft;   // falls gerade per QR-Code angemeldet wird, erst abwarten
   bearbeitet = r;
   form.reset();
   $("f-ueberschrift").textContent = r ? "Rezept bearbeiten" : "Neues Rezept";
@@ -392,6 +393,7 @@ async function qrAnmeldung() {
   if (!m) return;
   history.replaceState(null, "", location.pathname);
   if (!KOCHBUCH.schluessel) return;
+  seitenzahl.textContent = "Anmelden …";
   try {
     localStorage.setItem("kochbuch-token", await entschluesseln(KOCHBUCH.schluessel, decodeURIComponent(m[1])));
     setTimeout(() => alert("✅ Angemeldet! Du kannst jetzt Rezepte eintragen und mitwischen."), 300);
@@ -401,7 +403,7 @@ async function qrAnmeldung() {
 }
 
 // ---------- Start ----------
-qrAnmeldung();
+const qrLaeuft = qrAnmeldung();
 fetch("rezepte/index.json", { cache: "no-cache" })
   .then((r) => r.json())
   .then((daten) => { rezepte = daten; })

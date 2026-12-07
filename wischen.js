@@ -50,7 +50,8 @@ async function wSpeichern(token, veraendern, nachricht) {
 }
 
 // ---------- Bildschirme ----------
-function wischenOeffnen() {
+async function wischenOeffnen() {
+  await qrLaeuft;
   if (!KOCHBUCH.schluessel || !repoErmitteln()) {
     if (confirm("Das Familienpasswort ist noch nicht eingerichtet. Jetzt einrichten? (nur für den Besitzer)")) location.href = "schluessel.html";
     return;
