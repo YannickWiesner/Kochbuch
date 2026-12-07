@@ -1,0 +1,30 @@
+{
+  "titel": "Pasta alla Norma",
+  "von": "",
+  "kategorie": "Hauptgericht",
+  "portionen": "",
+  "zeit": "",
+  "bild": "rezepte/bilder/pasta-alla-norma.jpg",
+  "zutaten": [
+    "Aubergine",
+    "Olivenöl",
+    "Salz und Pfeffer",
+    "1 Zwiebel",
+    "Knoblauch",
+    "Tomatenmark",
+    "Gehackte Tomaten",
+    "Chili",
+    "Italien all arounder (Gewürz)",
+    "Pasta",
+    "Parmesan"
+  ],
+  "zubereitung": [
+    "Auberginen im Ofen rösten: Backofen auf 220 °C Ober-/Unterhitze vorheizen. Aubergine in ca. 2 cm breite Scheiben schneiden (evtl. Scheiben halbieren, wenn zu groß). Mit Olivenöl, Salz und Pfeffer vermengen und auf einem Backblech verteilen. Etwa 25–30 Minuten rösten, bis sie goldbraun und weich sind. Zwischendurch wenden.",
+    "Tomatensauce zubereiten: Zwiebel fein würfeln und in etwas Olivenöl glasig dünsten. Knoblauch hinzufügen und kurz mitbraten. Tomatenmark einrühren, anschließend gehackte Tomaten dazugeben. Mit Salz, Pfeffer und Chili und Italien all arounder würzen. 10–15 Minuten köcheln lassen.",
+    "Pasta kochen: Pasta in Salzwasser al dente kochen.",
+    "Alles vermengen: Geröstete Auberginen und Pasta unter die Tomatensauce heben.",
+    "Servieren: Auf Tellern anrichten und großzügig Parmesan drüber reiben."
+  ],
+  "notizen": "Zutaten ohne Mengen – im Original stand nur die Zubereitung.",
+  "eingetragen": "2026-12-07"
+}

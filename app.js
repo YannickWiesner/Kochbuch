@@ -65,7 +65,7 @@ function rezeptSeite(r, nr) {
     ${r.von ? `<p class="meta">von ${esc(r.von)}</p>` : ""}
     <div class="chips">${chips}</div>
     <h3>Zutaten</h3>
-    <ul class="zutaten">${(r.zutaten || []).map((z) => `<li>${esc(z)}</li>`).join("")}</ul>
+    <ul class="zutaten">${(r.zutaten || []).map((z) => /:$/.test(z.trim()) ? `<li class="unterkopf">${esc(z)}</li>` : `<li>${esc(z)}</li>`).join("")}</ul>
     <h3>Zubereitung</h3>
     <ol class="schritte">${(r.zubereitung || []).map((z) => `<li>${esc(z)}</li>`).join("")}</ol>
     ${r.notizen ? `<h3>Tipps</h3><p class="notiz">${esc(r.notizen)}</p>` : ""}
@@ -329,7 +329,7 @@ form.onsubmit = async (e) => {
     }
 
     // 2. Rezept zusammenstellen
-    const zeilen = (id) => $(id).value.split("\n").map((z) => z.replace(/^\s*([-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+    const zeilen = (id) => $(id).value.split("\n").map((z) => z.replace(/^\s*([-*•]\s+|\d+[.)](?!\d)\s*)/, "").trim()).filter(Boolean);
     const titel = $("f-titel").value.trim();
     const alt = bearbeitet;
     const id = alt ? alt.id : dateiname(titel);
