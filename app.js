@@ -53,7 +53,7 @@ function inhalt() {
   return `<h2>Inhalt</h2>
     <button class="wisch-start hell" data-wischen>🍽️ Was essen wir? – Gerichte wischen</button>
     <input class="suche" type="search" placeholder="Rezept oder Zutat suchen …" value="${esc(suchtext)}">
-    <ul class="inhalt-liste">${zeilen || "<li><p>Nichts gefunden.</p></li>"}</ul>`;
+    <ul class="inhalt-liste">${zeilen || `<li><p>${rezepte.length ? "Nichts gefunden." : "Noch keine Rezepte. Tippe unten auf „＋ Rezept“ und trag das erste ein!"}</p></li>`}</ul>`;
 }
 
 function rezeptSeite(r, nr) {
