@@ -56,7 +56,7 @@ async function wischenOeffnen() {
     if (confirm("Das Familienpasswort ist noch nicht eingerichtet. Jetzt einrichten? (nur für den Besitzer)")) location.href = "schluessel.html";
     return;
   }
-  if (!rezepte.length) { alert("Es gibt noch keine Rezepte zum Wischen."); return; }
+  if (!alleEintraege().length) { alert("Es gibt noch keine Rezepte zum Wischen."); return; }
   wFenster.hidden = false;
   document.body.classList.add("wischen-offen");
   wIch && gemerkterToken() ? wStarten() : wWerBistDu();
@@ -107,7 +107,7 @@ async function wStarten() {
     return wFehler(e);
   }
   const schon = { ...(wStand.stimmen[wIch] || {}), ...wMeine };
-  wStapel = rezepte.filter((r) => r.id && !(r.id in schon));
+  wStapel = alleEintraege().filter((r) => r.id && !(r.id in schon));
   wKarte();
 }
 
@@ -193,13 +193,14 @@ async function wFertig() {
   }
   const personen = wPersonen();
   const st = wStand.stimmen;
-  const treffer = rezepte.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
+  const alle = alleEintraege();
+  const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
   const status = personen.map((p) => {
-    const n = Object.keys(st[p] || {}).filter((id) => rezepte.some((r) => r.id === id)).length;
-    const fertig = n >= rezepte.length;
-    return `<li>${fertig ? "✅" : "⏳"} ${esc(p)} <span>${n} / ${rezepte.length}</span></li>`;
+    const n = Object.keys(st[p] || {}).filter((id) => alle.some((r) => r.id === id)).length;
+    const fertig = n >= alle.length;
+    return `<li>${fertig ? "✅" : "⏳"} ${esc(p)} <span>${n} / ${alle.length}</span></li>`;
   }).join("");
-  const alleFertig = personen.every((p) => rezepte.every((r) => st[p] && r.id in st[p]));
+  const alleFertig = personen.every((p) => alle.every((r) => st[p] && r.id in st[p]));
   const bis = new Date(new Date(wStand.gestartet).getTime() + (KOCHBUCH.rundeStunden || 48) * 3600e3);
 
   wInhalt.innerHTML = `<div class="w-ergebnis">
@@ -219,7 +220,8 @@ async function wFertig() {
     </div>`;
   wInhalt.querySelectorAll("[data-zu]").forEach((a) => (a.onclick = (e) => {
     e.preventDefault();
-    const nr = rezepte.findIndex((r) => r.id === a.dataset.zu) + 2;
+    const ziel = alle.find((r) => r.id === a.dataset.zu);
+    const nr = ziel && ziel.klassiker ? 2 : rezepte.indexOf(ziel) + ERSTE;
     document.getElementById("w-schliessen").click();
     gehe(nr);
   }));

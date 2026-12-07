@@ -20,14 +20,16 @@ const knopfZurueck = document.getElementById("zurueck");
 const knopfWeiter = document.getElementById("weiter");
 const seitenzahl = document.getElementById("seitenzahl");
 
-let rezepte = [];
+let rezepte = [];      // richtige Rezepte (eigene Seiten)
+let klassiker = [];    // Klassiker: nur Name + Foto, ohne Rezept
+const ERSTE = 3;       // 0 = Umschlag, 1 = Inhalt, 2 = Klassiker, ab 3 die Rezepte
 let seite = 0;          // 0 = Umschlag, 1 = Inhalt, 2.. = Rezepte
 let blaettert = false;
 let suchtext = "";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sichereUrl = (u) => (/^(https:\/\/|rezepte\/|data:image\/jpeg;base64,)/.test(u || "") ? u : "");
-const anzahlSeiten = () => rezepte.length + 2;
+const anzahlSeiten = () => rezepte.length + ERSTE;
 
 // ---------- Seiten erzeugen ----------
 function umschlag() {
@@ -35,6 +37,7 @@ function umschlag() {
     <h1>Unser Familien-Kochbuch</h1>
     <p>${rezepte.length} ${rezepte.length === 1 ? "Rezept" : "Rezepte"} aus unserer Familie</p>
     <button class="wisch-start" data-wischen>🍽️ Was essen wir?</button>
+    <button class="wisch-start zweit" data-seite="2">⭐ Klassiker</button>
     <p class="hinweis">Zum Blättern nach links wischen ›</p>`;
 }
 
@@ -42,7 +45,7 @@ function inhalt() {
   const s = suchtext.toLowerCase();
   let kat = null;
   const zeilen = rezepte
-    .map((r, i) => ({ r, nr: i + 2 }))
+    .map((r, i) => ({ r, nr: i + ERSTE }))
     .filter(({ r }) => !s || [r.titel, r.von, r.kategorie, ...(r.zutaten || [])].join(" ").toLowerCase().includes(s))
     .map(({ r, nr }) => {
       let kopf = "";
@@ -52,6 +55,7 @@ function inhalt() {
     .join("");
   return `<h2>Inhalt</h2>
     <button class="wisch-start hell" data-wischen>🍽️ Was essen wir? – Gerichte wischen</button>
+    <a class="klassiker-link" href="#seite-2" data-seite="2"><span>⭐ Klassiker – ohne Rezept</span><span>2</span></a>
     <input class="suche" type="search" placeholder="Rezept oder Zutat suchen …" value="${esc(suchtext)}">
     <ul class="inhalt-liste">${zeilen || `<li><p>${rezepte.length ? "Nichts gefunden." : "Noch keine Rezepte. Tippe unten auf „＋ Rezept“ und trag das erste ein!"}</p></li>`}</ul>`;
 }
@@ -76,9 +80,29 @@ function rezeptSeite(r, nr) {
     <p class="seitenfuss">– ${nr} –</p>`;
 }
 
+function klassikerSeite() {
+  const karten = klassiker.map((k) => {
+    const b = sichereUrl(k._vorschau || k.bild);
+    return `<li class="kl-karte">
+        ${b ? `<img src="${esc(b)}" alt="" loading="lazy">` : `<div class="kl-ohne">🍽️</div>`}
+        <strong>${esc(k.titel)}</strong>
+        ${k.notizen ? `<small>${esc(k.notizen)}</small>` : ""}
+        <span class="kl-knoepfe">
+          <button data-bearbeiten="${esc(k.id)}" aria-label="Bearbeiten">✏️</button>
+          <button data-loeschen="${esc(k.id)}" aria-label="Löschen">🗑️</button>
+        </span>
+      </li>`;
+  }).join("");
+  return `<h2>⭐ Klassiker</h2>
+    <p class="meta">Gerichte, für die wir kein Rezept brauchen.</p>
+    <ul class="kl-liste">${karten || "<li><p>Noch keine Klassiker.</p></li>"}</ul>
+    <button class="wisch-start hell" data-neuer-klassiker>＋ Klassiker hinzufügen</button>
+    <p class="seitenfuss">– 2 –</p>`;
+}
+
 function fuellen(el, nr) {
   el.className = "seite" + (nr === 0 ? " cover" : "");
-  el.innerHTML = nr === 0 ? umschlag() : nr === 1 ? inhalt() : rezeptSeite(rezepte[nr - 2], nr);
+  el.innerHTML = nr === 0 ? umschlag() : nr === 1 ? inhalt() : nr === 2 ? klassikerSeite() : rezeptSeite(rezepte[nr - ERSTE], nr);
   el.scrollTop = 0;
 }
 
@@ -134,9 +158,10 @@ oben.addEventListener("touchend", (e) => {
 oben.addEventListener("click", (e) => {
   if (e.target.closest("[data-wischen]")) { wischenOeffnen(); return; }
   const bearb = e.target.closest("[data-bearbeiten]");
-  if (bearb) { formularOeffnen(rezepte.find((r) => r.id === bearb.dataset.bearbeiten)); return; }
+  if (e.target.closest("[data-neuer-klassiker]")) { formularOeffnen(null, true); return; }
+  if (bearb) { const r = alleEintraege().find((x) => x.id === bearb.dataset.bearbeiten); formularOeffnen(r, !!(r && r.klassiker)); return; }
   const loesch = e.target.closest("[data-loeschen]");
-  if (loesch) { rezeptLoeschen(rezepte.find((r) => r.id === loesch.dataset.loeschen)); return; }
+  if (loesch) { rezeptLoeschen(alleEintraege().find((x) => x.id === loesch.dataset.loeschen)); return; }
   const link = e.target.closest("[data-seite]");
   if (link) { e.preventDefault(); gehe(Number(link.dataset.seite)); }
 });
@@ -177,12 +202,19 @@ function fotoZuruecksetzen(url = "") {
   $("f-foto-text").textContent = url ? "📷 Anderes Foto wählen" : "📷 Foto aufnehmen oder auswählen";
 }
 
-async function formularOeffnen(r = null) {
+let alsKlassiker = false;
+
+async function formularOeffnen(r = null, istKlassiker = false) {
   if (!eingerichtet()) return;
   await qrLaeuft;   // falls gerade per QR-Code angemeldet wird, erst abwarten
   bearbeitet = r;
+  alsKlassiker = istKlassiker;
   form.reset();
-  $("f-ueberschrift").textContent = r ? "Rezept bearbeiten" : "Neues Rezept";
+  // Klassiker brauchen nur Name, Foto und optional eine Notiz
+  $("f-rezeptteil").hidden = istKlassiker;
+  $("f-zutaten").required = $("f-zubereitung").required = !istKlassiker;
+  $("f-klassiker-notiz").hidden = !istKlassiker;
+  $("f-ueberschrift").textContent = istKlassiker ? (r ? "Klassiker bearbeiten" : "Neuer Klassiker") : (r ? "Rezept bearbeiten" : "Neues Rezept");
   fotoZuruecksetzen(r ? sichereUrl(r._vorschau || r.bild) : "");
   if (r) {
     $("f-titel").value = r.titel || "";
@@ -193,6 +225,7 @@ async function formularOeffnen(r = null) {
     $("f-portionen").value = r.portionen || "";
     $("f-zeit").value = r.zeit || "";
     $("f-notizen").value = r.notizen || "";
+    $("f-kl-notizen").value = r.notizen || "";
   }
   $("anmeldung").hidden = !!gemerkterToken();
   meldung("");
@@ -212,7 +245,15 @@ async function tokenHolen(passwort, merken = true) {
   return token;
 }
 
+const alleEintraege = () => [...rezepte, ...klassiker];
+function aufteilen(alle) {
+  rezepte = alle.filter((r) => !r.klassiker);
+  klassiker = alle.filter((r) => r.klassiker);
+  neuSortieren();
+}
+
 function neuSortieren() {
+  klassiker.sort((a, b) => a.titel.localeCompare(b.titel, "de"));
   rezepte.sort((a, b) => (a.kategorie || "").localeCompare(b.kategorie || "", "de") || a.titel.localeCompare(b.titel, "de"));
 }
 
@@ -234,6 +275,7 @@ async function rezeptLoeschen(r) {
     return alert(`Löschen hat nicht geklappt: ${err.message === "schluessel" ? "Schlüssel ungültig" : err.message}`);
   }
   rezepte = rezepte.filter((x) => x !== r);
+  klassiker = klassiker.filter((x) => x !== r);
   seite = Math.min(seite, anzahlSeiten() - 1);
   fuellen(oben, seite);
   leisteAktualisieren();
@@ -335,7 +377,16 @@ form.onsubmit = async (e) => {
     const id = alt ? alt.id : dateiname(titel);
     // Neues Foto bekommt einen neuen Dateinamen, damit Handys nicht das alte aus dem Zwischenspeicher zeigen
     const fotoPfad = fotoDaten ? `rezepte/bilder/${id}-${Date.now().toString(36)}.jpg` : (alt ? alt.bild || "" : "");
-    const rezept = {
+    const rezept = alsKlassiker ? {
+      titel,
+      klassiker: true,
+      kategorie: "Klassiker",
+      bild: fotoPfad,
+      zutaten: [],
+      zubereitung: [],
+      notizen: $("f-kl-notizen").value.trim(),
+      eingetragen: (alt && alt.eingetragen) || new Date().toISOString().slice(0, 10),
+    } : {
       titel,
       von: $("f-von").value.trim(),
       kategorie: $("f-kategorie").value,
@@ -364,9 +415,10 @@ form.onsubmit = async (e) => {
 
     // 4. Sofort im eigenen Buch zeigen (für alle anderen nach ca. 1–2 Minuten)
     const neu = { id, ...rezept, _vorschau: fotoDaten ? `data:image/jpeg;base64,${fotoDaten}` : (alt && alt._vorschau) || "" };
-    if (alt) rezepte[rezepte.indexOf(alt)] = neu; else rezepte.push(neu);
+    const liste = alsKlassiker ? klassiker : rezepte;
+    if (alt) liste[liste.indexOf(alt)] = neu; else liste.push(neu);
     neuSortieren();
-    const neueSeite = rezepte.indexOf(neu) + 2;
+    const neueSeite = alsKlassiker ? 2 : rezepte.indexOf(neu) + ERSTE;
     form.reset();
     fotoZuruecksetzen();
     dialog.close();
@@ -406,8 +458,8 @@ async function qrAnmeldung() {
 const qrLaeuft = qrAnmeldung();
 fetch("rezepte/index.json", { cache: "no-cache" })
   .then((r) => r.json())
-  .then((daten) => { rezepte = daten; })
-  .catch(() => { rezepte = []; })
+  .then((daten) => aufteilen(daten))
+  .catch(() => aufteilen([]))
   .finally(() => {
     const m = location.hash.match(/seite-(\d+)/);
     seite = m ? Math.min(Number(m[1]), anzahlSeiten() - 1) : 0;
