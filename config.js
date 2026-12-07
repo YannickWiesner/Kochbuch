@@ -9,7 +9,7 @@ const KOCHBUCH = {
   // Der verschlüsselte GitHub-Schlüssel. Erzeugen mit schluessel.html
   // und das Ergebnis hier einfügen (ersetzt null).
   // Das Familienpasswort selbst steht NIRGENDS im Code.
-  schluessel: null,
+  schluessel: {"runden":600000,"salz":"OjXT5KfWRB/pn9Jo1MeGyg==","iv":"sc1PUWfLBpKvNm3R","daten":"tCjNywlnW9SlVce2kqnJfqcLWEg0TLBjWv74clLMLuFzbnUngNlG2lma8nPbX6aKNZ12XJNydD/p2Wou+HT4l3eghAp9GENnyngHD9ATxVdPVitd1m3w/3MiAearGA6ipAiLU9XqfIXYCoc6rg=="},
 
   // Wer beim "Was essen wir?"-Wischen mitmacht
   personen: ["Mama & Pa", "Yannick", "Jana"],
