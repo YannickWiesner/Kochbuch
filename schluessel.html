@@ -61,7 +61,7 @@
         if (put.status === 403) throw new Error("Der Token darf nicht schreiben. Bei „Contents“ muss „Read and write“ stehen.");
         if (!put.ok) throw new Error(`GitHub-Fehler ${put.status}`);
         document.getElementById("token").value = "";
-        status("✅ Fertig! In 1–2 Minuten können alle mit dem Familienpasswort Rezepte eintragen.", true);
+        status("✅ Fertig! In 1–2 Minuten können alle mit dem Familienpasswort Rezepte eintragen. Tipp: Unter qr.html kannst du einen QR-Code für die Familie erstellen.", true);
       } catch (e) {
         status(e.message, false);
       } finally {

@@ -51,6 +51,9 @@ Damit die Website Rezepte speichern darf, braucht sie einen Schlüssel, der **nu
 3. Fertig – nach 1–2 Minuten funktioniert **＋ Rezept** und **Was essen wir?**.
 
 ### 5. Familie einladen
+**Am einfachsten per QR-Code:** `https://yannickwiesner.github.io/Kochbuch/qr.html` öffnen, Familienpasswort eingeben → QR-Code speichern oder drucken. Wer ihn scannt, ist sofort angemeldet. (Achtung: Wer den QR-Code hat, kann Rezepte ändern.)
+
+Oder so:
 Einfach den Link `https://yannickwiesner.github.io/Kochbuch/` und das Familienpasswort weitergeben.
 Tipp für das Handy: im Browser **Teilen → Zum Home-Bildschirm** – dann sieht das Kochbuch aus wie eine App.
 Die Familie braucht **kein** GitHub-Konto.

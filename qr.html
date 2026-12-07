@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kochbuch – QR-Code für die Familie</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 30px auto; padding: 0 16px; color: #3b2a20; background: #fbf6ec; text-align: center; }
+    label { display: block; margin: 16px 0 4px; font-weight: 600; text-align: left; }
+    input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #d8c7a8; border-radius: 8px; box-sizing: border-box; }
+    button, a.knopf { display: inline-block; margin-top: 16px; padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 99px; background: #7a3e2b; color: #fff; cursor: pointer; text-decoration: none; }
+    .warnung { background: #fff3cd; padding: 10px 14px; border-radius: 8px; text-align: left; }
+    #karte { display: none; margin-top: 24px; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+    #karte h2 { font-family: Georgia, serif; font-weight: normal; color: #7a3e2b; margin: 0 0 8px; }
+    #qr img { width: 100%; max-width: 320px; image-rendering: pixelated; }
+    #fehler { color: #b3261e; font-weight: 600; }
+    @media print { body > *:not(#karte) { display: none !important; } #karte { box-shadow: none; } #karte button, #karte a { display: none; } }
+  </style>
+</head>
+<body>
+  <h1>📱 QR-Code für die Familie</h1>
+  <p class="warnung">Wer diesen QR-Code scannt, ist sofort angemeldet und kann Rezepte eintragen, ändern und löschen. Nur an die Familie geben und nicht öffentlich posten. Alles passiert hier im Browser, das Passwort wird nicht verschickt.</p>
+
+  <label for="pw">Familienpasswort</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button id="los">QR-Code erstellen</button>
+  <p id="fehler"></p>
+
+  <div id="karte">
+    <h2>🍲 Unser Familien-Kochbuch</h2>
+    <p>Mit der Handy-Kamera scannen – fertig!</p>
+    <div id="qr"></div>
+    <br>
+    <a class="knopf" id="laden" download="kochbuch-qr.png">Als Bild speichern</a>
+    <button onclick="print()">Drucken</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="krypto.js"></script>
+  <script src="qrcode.js"></script>
+  <script>
+    document.getElementById("los").onclick = async () => {
+      const pw = document.getElementById("pw").value;
+      const fehler = document.getElementById("fehler");
+      fehler.textContent = "";
+      if (!KOCHBUCH.schluessel) return (fehler.textContent = "Das Familienpasswort ist noch nicht eingerichtet (schluessel.html).");
+      try {
+        await entschluesseln(KOCHBUCH.schluessel, pw);   // prüft, ob das Passwort stimmt
+      } catch {
+        return (fehler.textContent = "Das Passwort stimmt nicht.");
+      }
+      const basis = location.href.replace(/qr\.html.*$/, "");
+      const link = `${basis}#pw=${encodeURIComponent(pw)}`;
+      const qr = qrcode(0, "M");
+      qr.addData(link);
+      qr.make();
+      const img = qr.createDataURL(10, 4);
+      document.getElementById("qr").innerHTML = `<img src="${img}" alt="QR-Code zum Kochbuch">`;
+      document.getElementById("laden").href = img;
+      document.getElementById("karte").style.display = "block";
+      document.getElementById("pw").value = "";
+    };
+  </script>
+</body>
+</html>

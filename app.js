@@ -384,7 +384,24 @@ form.onsubmit = async (e) => {
   }
 };
 
+// ---------- Anmelden per QR-Code (#pw=...) ----------
+// Das Passwort steht nur im Teil nach "#", der nie an einen Server geschickt wird.
+// Es wird sofort aus der Adresse entfernt; gespeichert wird nur der entschlüsselte Schlüssel auf diesem Gerät.
+async function qrAnmeldung() {
+  const m = location.hash.match(/(?:^#|&)pw=([^&]*)/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname);
+  if (!KOCHBUCH.schluessel) return;
+  try {
+    localStorage.setItem("kochbuch-token", await entschluesseln(KOCHBUCH.schluessel, decodeURIComponent(m[1])));
+    setTimeout(() => alert("✅ Angemeldet! Du kannst jetzt Rezepte eintragen und mitwischen."), 300);
+  } catch {
+    setTimeout(() => alert("Der QR-Code passt nicht (mehr). Bitte beim Kochbuch-Besitzer einen neuen holen."), 300);
+  }
+}
+
 // ---------- Start ----------
+qrAnmeldung();
 fetch("rezepte/index.json", { cache: "no-cache" })
   .then((r) => r.json())
   .then((daten) => { rezepte = daten; })

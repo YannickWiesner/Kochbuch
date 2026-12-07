@@ -29,7 +29,7 @@ jobs:
       - name: Seite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html schluessel.html style.css app.js wischen.js config.js krypto.js rezepte _site/
+          cp -r index.html schluessel.html qr.html qrcode.js style.css app.js wischen.js config.js krypto.js rezepte _site/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
