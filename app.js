@@ -59,7 +59,7 @@ function inhalt() {
 function rezeptSeite(r, nr) {
   const chips = [r.kategorie, r.portionen && `${r.portionen} Portionen`, r.zeit && `⏱ ${r.zeit}`].filter(Boolean)
     .map((c) => `<span class="chip">${esc(c)}</span>`).join("");
-  const bild = sichereUrl(r.bild);
+  const bild = sichereUrl(r._vorschau || r.bild);
   return `${bild ? `<img class="foto" src="${esc(bild)}" alt="${esc(r.titel)}" loading="lazy">` : ""}
     <h2>${esc(r.titel)}</h2>
     ${r.von ? `<p class="meta">von ${esc(r.von)}</p>` : ""}
@@ -69,6 +69,10 @@ function rezeptSeite(r, nr) {
     <h3>Zubereitung</h3>
     <ol class="schritte">${(r.zubereitung || []).map((z) => `<li>${esc(z)}</li>`).join("")}</ol>
     ${r.notizen ? `<h3>Tipps</h3><p class="notiz">${esc(r.notizen)}</p>` : ""}
+    <div class="rezept-aktionen">
+      <button data-bearbeiten="${esc(r.id)}">✏️ Bearbeiten</button>
+      <button data-loeschen="${esc(r.id)}">🗑️ Löschen</button>
+    </div>
     <p class="seitenfuss">– ${nr} –</p>`;
 }
 
@@ -129,6 +133,10 @@ oben.addEventListener("touchend", (e) => {
 // Klicks im Inhaltsverzeichnis und Suche
 oben.addEventListener("click", (e) => {
   if (e.target.closest("[data-wischen]")) { wischenOeffnen(); return; }
+  const bearb = e.target.closest("[data-bearbeiten]");
+  if (bearb) { formularOeffnen(rezepte.find((r) => r.id === bearb.dataset.bearbeiten)); return; }
+  const loesch = e.target.closest("[data-loeschen]");
+  if (loesch) { rezeptLoeschen(rezepte.find((r) => r.id === loesch.dataset.loeschen)); return; }
   const link = e.target.closest("[data-seite]");
   if (link) { e.preventDefault(); gehe(Number(link.dataset.seite)); }
 });
@@ -153,16 +161,83 @@ let fotoDaten = "";   // verkleinertes Foto als JPEG (Base64)
 
 const gemerkterToken = () => localStorage.getItem("kochbuch-token");
 
-$("neu-knopf").onclick = () => {
-  if (!KOCHBUCH.schluessel || !repoErmitteln()) {
-    if (confirm("Das Familienpasswort ist noch nicht eingerichtet. Jetzt einrichten? (nur für den Besitzer)")) location.href = "schluessel.html";
-    return;
+let bearbeitet = null;  // Rezept, das gerade bearbeitet wird (null = neues Rezept)
+
+function eingerichtet() {
+  if (KOCHBUCH.schluessel && repoErmitteln()) return true;
+  if (confirm("Das Familienpasswort ist noch nicht eingerichtet. Jetzt einrichten? (nur für den Besitzer)")) location.href = "schluessel.html";
+  return false;
+}
+
+function fotoZuruecksetzen(url = "") {
+  fotoDaten = "";
+  $("f-foto").value = "";
+  $("f-vorschau").src = url;
+  $("f-vorschau").hidden = !url;
+  $("f-foto-text").textContent = url ? "📷 Anderes Foto wählen" : "📷 Foto aufnehmen oder auswählen";
+}
+
+function formularOeffnen(r = null) {
+  if (!eingerichtet()) return;
+  bearbeitet = r;
+  form.reset();
+  $("f-ueberschrift").textContent = r ? "Rezept bearbeiten" : "Neues Rezept";
+  fotoZuruecksetzen(r ? sichereUrl(r._vorschau || r.bild) : "");
+  if (r) {
+    $("f-titel").value = r.titel || "";
+    $("f-zutaten").value = (r.zutaten || []).join("\n");
+    $("f-zubereitung").value = (r.zubereitung || []).join("\n");
+    $("f-von").value = r.von || "";
+    $("f-kategorie").value = r.kategorie || "Sonstiges";
+    $("f-portionen").value = r.portionen || "";
+    $("f-zeit").value = r.zeit || "";
+    $("f-notizen").value = r.notizen || "";
   }
   $("anmeldung").hidden = !!gemerkterToken();
   meldung("");
   dialog.showModal();
-};
+}
+
+$("neu-knopf").onclick = () => formularOeffnen();
 $("f-abbrechen").onclick = () => dialog.close();
+
+// Token holen: gemerkt, oder mit dem Familienpasswort entschlüsseln
+async function tokenHolen(passwort, merken = true) {
+  const t = gemerkterToken();
+  if (t) return t;
+  if (passwort == null) return null;
+  const token = await entschluesseln(KOCHBUCH.schluessel, passwort);   // wirft bei falschem Passwort
+  if (merken) localStorage.setItem("kochbuch-token", token);
+  return token;
+}
+
+function neuSortieren() {
+  rezepte.sort((a, b) => (a.kategorie || "").localeCompare(b.kategorie || "", "de") || a.titel.localeCompare(b.titel, "de"));
+}
+
+async function rezeptLoeschen(r) {
+  if (!r || !eingerichtet()) return;
+  if (!confirm(`„${r.titel}“ wirklich für alle löschen?`)) return;
+  let token;
+  try {
+    token = await tokenHolen(gemerkterToken() ? null : prompt("Familienpasswort:"));
+  } catch {
+    return alert("Das Passwort stimmt nicht.");
+  }
+  if (!token) return;
+  try {
+    await dateiLoeschen(token, `rezepte/${r.id}.json`, `Rezept gelöscht: ${r.titel}`);
+    if ((r.bild || "").startsWith("rezepte/bilder/")) await dateiLoeschen(token, r.bild, `Foto gelöscht: ${r.titel}`).catch(() => {});
+  } catch (err) {
+    if (err.message === "schluessel") localStorage.removeItem("kochbuch-token");
+    return alert(`Löschen hat nicht geklappt: ${err.message === "schluessel" ? "Schlüssel ungültig" : err.message}`);
+  }
+  rezepte = rezepte.filter((x) => x !== r);
+  seite = Math.min(seite, anzahlSeiten() - 1);
+  fuellen(oben, seite);
+  leisteAktualisieren();
+  setTimeout(() => alert("🗑️ Gelöscht. In 1–2 Minuten ist es für alle weg."), 100);
+}
 
 // Foto auswählen -> auf max. 1600 px verkleinern (spart Platz und Ladezeit)
 $("f-foto").onchange = async (e) => {
@@ -180,7 +255,7 @@ $("f-foto").onchange = async (e) => {
     fotoDaten = url.split(",")[1];
     $("f-vorschau").src = url;
     $("f-vorschau").hidden = false;
-    $("f-foto-text").textContent = "Anderes Foto wählen";
+    $("f-foto-text").textContent = "📷 Anderes Foto wählen";
   } catch (err) {
     fotoDaten = "";
     $("f-foto-text").textContent = "Dieses Bild konnte nicht gelesen werden – bitte ein anderes wählen.";
@@ -202,14 +277,39 @@ const zuBase64 = (text) => {
   return btoa(s);
 };
 
-async function dateiHochladen(token, pfad, inhaltBase64, nachricht) {
-  const antwort = await fetch(`https://api.github.com/repos/${repoErmitteln()}/contents/${pfad}`, {
+const ghUrl = (pfad) => `https://api.github.com/repos/${repoErmitteln()}/contents/${pfad}`;
+const ghKopf = (token) => ({ Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" });
+
+// Kennung (sha) der vorhandenen Datei – nötig zum Überschreiben und Löschen
+async function shaHolen(token, pfad) {
+  const a = await fetch(`${ghUrl(pfad)}?ref=${KOCHBUCH.branch}`, { headers: ghKopf(token), cache: "no-store" });
+  if (a.status === 404) return null;
+  if (a.status === 401) throw new Error("schluessel");
+  if (!a.ok) throw new Error(`GitHub antwortet mit Fehler ${a.status}`);
+  return (await a.json()).sha;
+}
+
+async function dateiHochladen(token, pfad, inhaltBase64, nachricht, ueberschreiben = false) {
+  const sha = ueberschreiben ? await shaHolen(token, pfad) : null;
+  const antwort = await fetch(ghUrl(pfad), {
     method: "PUT",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" },
-    body: JSON.stringify({ message: nachricht, content: inhaltBase64, branch: KOCHBUCH.branch }),
+    headers: ghKopf(token),
+    body: JSON.stringify({ message: nachricht, content: inhaltBase64, branch: KOCHBUCH.branch, ...(sha ? { sha } : {}) }),
   });
   if (antwort.status === 401) throw new Error("schluessel");
   if (!antwort.ok) throw new Error(`GitHub antwortet mit Fehler ${antwort.status}`);
+}
+
+async function dateiLoeschen(token, pfad, nachricht) {
+  const sha = await shaHolen(token, pfad);
+  if (!sha) return;
+  const a = await fetch(ghUrl(pfad), {
+    method: "DELETE",
+    headers: ghKopf(token),
+    body: JSON.stringify({ message: nachricht, sha, branch: KOCHBUCH.branch }),
+  });
+  if (a.status === 401) throw new Error("schluessel");
+  if (!a.ok) throw new Error(`GitHub antwortet mit Fehler ${a.status}`);
 }
 
 form.onsubmit = async (e) => {
@@ -218,53 +318,58 @@ form.onsubmit = async (e) => {
   knopf.disabled = true;
   try {
     // 1. Anmelden: Token mit dem Familienpasswort entschlüsseln
-    let token = gemerkterToken();
-    if (!token) {
-      meldung("Passwort wird geprüft …");
-      try {
-        token = await entschluesseln(KOCHBUCH.schluessel, $("f-passwort").value);
-      } catch {
-        meldung("Das Passwort stimmt nicht.", true);
-        return;
-      }
-      if ($("f-merken").checked) localStorage.setItem("kochbuch-token", token);
+    let token;
+    try {
+      if (!gemerkterToken()) meldung("Passwort wird geprüft …");
+      token = await tokenHolen($("f-passwort").value, $("f-merken").checked);
+    } catch {
+      meldung("Das Passwort stimmt nicht.", true);
+      return;
     }
 
     // 2. Rezept zusammenstellen
     const zeilen = (id) => $(id).value.split("\n").map((z) => z.replace(/^\s*([-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
     const titel = $("f-titel").value.trim();
-    const id = dateiname(titel);
+    const alt = bearbeitet;
+    const id = alt ? alt.id : dateiname(titel);
+    // Neues Foto bekommt einen neuen Dateinamen, damit Handys nicht das alte aus dem Zwischenspeicher zeigen
+    const fotoPfad = fotoDaten ? `rezepte/bilder/${id}-${Date.now().toString(36)}.jpg` : (alt ? alt.bild || "" : "");
     const rezept = {
       titel,
       von: $("f-von").value.trim(),
       kategorie: $("f-kategorie").value,
       portionen: $("f-portionen").value.trim(),
       zeit: $("f-zeit").value.trim(),
-      bild: fotoDaten ? `rezepte/bilder/${id}.jpg` : "",
+      bild: fotoPfad,
       zutaten: zeilen("f-zutaten"),
       zubereitung: zeilen("f-zubereitung"),
       notizen: $("f-notizen").value.trim(),
-      eingetragen: new Date().toISOString().slice(0, 10),
+      eingetragen: (alt && alt.eingetragen) || new Date().toISOString().slice(0, 10),
+      ...(alt ? { geaendert: new Date().toISOString().slice(0, 10) } : {}),
     };
 
     // 3. Foto und Rezept ins GitHub-Repo speichern
     if (fotoDaten) {
       meldung("Foto wird hochgeladen …");
-      await dateiHochladen(token, `rezepte/bilder/${id}.jpg`, fotoDaten, `Foto für ${titel}`);
+      await dateiHochladen(token, fotoPfad, fotoDaten, `Foto für ${titel}`);
     }
     meldung("Rezept wird gespeichert …");
-    await dateiHochladen(token, `rezepte/${id}.json`, zuBase64(JSON.stringify(rezept, null, 2) + "\n"), `Neues Rezept: ${titel}`);
+    await dateiHochladen(token, `rezepte/${id}.json`, zuBase64(JSON.stringify(rezept, null, 2) + "\n"),
+      alt ? `Rezept bearbeitet: ${titel}` : `Neues Rezept: ${titel}`, !!alt);
+    // Altes Foto aufräumen, wenn es ersetzt wurde
+    if (alt && fotoDaten && (alt.bild || "").startsWith("rezepte/bilder/")) {
+      await dateiLoeschen(token, alt.bild, `Altes Foto entfernt: ${titel}`).catch(() => {});
+    }
 
     // 4. Sofort im eigenen Buch zeigen (für alle anderen nach ca. 1–2 Minuten)
-    rezepte.push({ id, ...rezept, bild: fotoDaten ? `data:image/jpeg;base64,${fotoDaten}` : "" });
-    rezepte.sort((a, b) => (a.kategorie || "").localeCompare(b.kategorie || "", "de") || a.titel.localeCompare(b.titel, "de"));
-    const neueSeite = rezepte.findIndex((r) => r.id === id) + 2;
+    const neu = { id, ...rezept, _vorschau: fotoDaten ? `data:image/jpeg;base64,${fotoDaten}` : (alt && alt._vorschau) || "" };
+    if (alt) rezepte[rezepte.indexOf(alt)] = neu; else rezepte.push(neu);
+    neuSortieren();
+    const neueSeite = rezepte.indexOf(neu) + 2;
     form.reset();
-    fotoDaten = "";
-    $("f-vorschau").hidden = true;
-    $("f-foto-text").textContent = "📷 Foto aufnehmen oder auswählen";
+    fotoZuruecksetzen();
     dialog.close();
-    gehe(neueSeite);
+    if (neueSeite === seite) fuellen(oben, seite); else gehe(neueSeite);
     setTimeout(() => alert("✅ Gespeichert! In 1–2 Minuten sehen es alle im Kochbuch."), 700);
   } catch (err) {
     if (err.message === "schluessel") {

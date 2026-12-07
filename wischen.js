@@ -113,9 +113,9 @@ async function wStarten() {
 function wKarte() {
   if (!wStapel.length) return wFertig();
   const r = wStapel[0];
-  const bild = sichereUrl(r.bild);
+  const bild = sichereUrl(r._vorschau || r.bild);
   const naechste = wStapel[1];
-  const bild2 = naechste && sichereUrl(naechste.bild);
+  const bild2 = naechste && sichereUrl(naechste._vorschau || naechste.bild);
   wInhalt.innerHTML = `
     <div class="w-stapel">
       ${naechste ? `<div class="w-karte hinten">${bild2 ? `<img src="${esc(bild2)}" alt="">` : `<div class="w-ohne">🍲</div>`}</div>` : ""}
@@ -205,7 +205,7 @@ async function wFertig() {
       <h2>${treffer.length ? `🎉 ${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}` : "Noch kein Treffer"}</h2>
       <p class="w-klein">${treffer.length ? "Diese Gerichte mögen alle:" : alleFertig ? "Es gibt kein Gericht, das alle mögen. Neue Runde?" : "Sobald alle gewischt haben, steht hier, was alle mögen."}</p>
       <ul class="w-treffer">${treffer.map((r) => {
-        const b = sichereUrl(r.bild);
+        const b = sichereUrl(r._vorschau || r.bild);
         return `<li><a href="#" data-zu="${esc(r.id)}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong></a></li>`;
       }).join("")}</ul>
       <h3>Wer hat schon gewischt?</h3>

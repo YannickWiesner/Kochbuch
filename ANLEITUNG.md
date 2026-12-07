@@ -79,5 +79,6 @@ Namen und Dauer kann man in `config.js` ändern (`personen`, `rundeStunden`).
 - Rezepte und Fotos sind öffentlich sichtbar (jeder mit dem Link kann sie sehen).
 
 ## Rezept ändern oder löschen
-Im Repo im Ordner `rezepte/` die Datei anklicken → Stift-Symbol zum Ändern oder **⋯ → Delete file** zum Löschen.
-Das Beispiel `omas-apfelkuchen.json` kannst du löschen, sobald echte Rezepte da sind.
+Ganz unten auf jeder Rezeptseite gibt es **✏️ Bearbeiten** (Text ändern, Foto hinzufügen oder austauschen)
+und **🗑️ Löschen**. Beides braucht das Familienpasswort. Nach 1–2 Minuten sehen es alle.
+Gelöschtes lässt sich über die Versionsgeschichte im GitHub-Repo wiederherstellen.
