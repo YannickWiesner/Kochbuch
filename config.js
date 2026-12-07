@@ -3,7 +3,7 @@
 // ======================================================================
 const KOCHBUCH = {
   // GitHub-Name und Repo-Name, z. B. "yannick/kochbuch"
-  repo: "YannickWiesner/kochbuch",
+  repo: "YannickWiesner/Kochbuch",
   branch: "main",
 
   // Der verschlüsselte GitHub-Schlüssel. Erzeugen mit schluessel.html

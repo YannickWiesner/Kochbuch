@@ -35,7 +35,7 @@ das Foto in `rezepte/bilder/`). GitHub baut die Website danach automatisch neu �
 1. Im Repo: **Settings → Pages**.
 2. Bei **Source** „**GitHub Actions**" auswählen.
 3. Oben auf **Actions** gehen → „Website veröffentlichen" → **Run workflow**.
-4. Nach ca. 1 Minute ist das Kochbuch online unter: `https://yannickwiesner.github.io/kochbuch/`
+4. Nach ca. 1 Minute ist das Kochbuch online unter: `https://yannickwiesner.github.io/Kochbuch/`
 
 ### 3. GitHub-Schlüssel (Token) erstellen
 Damit die Website Rezepte speichern darf, braucht sie einen Schlüssel, der **nur** dieses eine Repo bearbeiten darf.
@@ -46,12 +46,12 @@ Damit die Website Rezepte speichern darf, braucht sie einen Schlüssel, der **nu
 5. **Generate token** → den Schlüssel (beginnt mit `github_pat_…`) kopieren.
 
 ### 4. Familienpasswort einrichten
-1. `https://yannickwiesner.github.io/kochbuch/schluessel.html` öffnen.
+1. `https://yannickwiesner.github.io/Kochbuch/schluessel.html` öffnen.
 2. Token einfügen, Familienpasswort zweimal eingeben → **Verschlüsseln und im Kochbuch speichern**.
 3. Fertig – nach 1–2 Minuten funktioniert **＋ Rezept** und **Was essen wir?**.
 
 ### 5. Familie einladen
-Einfach den Link `https://yannickwiesner.github.io/kochbuch/` und das Familienpasswort weitergeben.
+Einfach den Link `https://yannickwiesner.github.io/Kochbuch/` und das Familienpasswort weitergeben.
 Tipp für das Handy: im Browser **Teilen → Zum Home-Bildschirm** – dann sieht das Kochbuch aus wie eine App.
 Die Familie braucht **kein** GitHub-Konto.
 
