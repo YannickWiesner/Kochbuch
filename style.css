@@ -283,17 +283,19 @@ body.einkauf-offen #leiste { display: none; }
    Umschlag: eigenes Coverbild (umschlag.jpg) wie ein Buch auf dem Tisch,
    darunter große Knöpfe, die man gut findet und gut trifft.
    ====================================================================== */
-.seite.cover { padding: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
-  /* gleicher Hintergrund wie der Tisch, damit das Bild wie ein Buch darauf liegt */
-  background: #5b4636 radial-gradient(circle at 50% 30%, #6e5644, #3e2f25) fixed; box-shadow: none; border-radius: 0; }
-.cover-foto { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; display: block;
-  filter: drop-shadow(0 12px 22px rgba(0,0,0,.55)); }
-.cover-knoepfe { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.gross-knopf { min-height: 58px; padding: 6px 10px; border: 0; border-radius: 14px; cursor: pointer;
-  font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b1d14; background: #fbf3e2;
-  box-shadow: 0 4px 12px rgba(0,0,0,.35); }
-.gross-knopf.haupt { grid-column: 1 / -1; font-size: 1.3rem; background: #e9b949; }
-.gross-knopf:not(.haupt) { font-size: 1.05rem; white-space: nowrap; padding: 6px 4px; }
+.seite.cover { padding: 0; overflow: hidden; display: block;
+  /* Leinenfarbe des Coverbilds, damit Bild und Seite wie ein Einband wirken */
+  background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 3px), #97a073;
+  border-radius: 4px 12px 12px 4px; }
+.cover-foto { display: block; width: 100%; height: auto; }
+.cover-knoepfe { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px;
+  padding: 26px 16px 16px; background: linear-gradient(rgba(151,160,115,0), #97a073 30%); }
+/* Knöpfe wie die Schriftbänder auf dem Cover: cremefarben mit dunklem Doppelrand */
+.gross-knopf { min-height: 58px; padding: 6px 10px; cursor: pointer; border: 2px solid #1f2416; border-radius: 10px;
+  font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2416; background: #f4ecd2;
+  box-shadow: inset 0 0 0 3px #f4ecd2, inset 0 0 0 4px rgba(31,36,22,.55), 0 4px 10px rgba(0,0,0,.35); }
+.gross-knopf.haupt { grid-column: 1 / -1; font-size: 1.3rem; background: #e9b949; box-shadow: inset 0 0 0 3px #e9b949, inset 0 0 0 4px rgba(31,36,22,.55), 0 4px 10px rgba(0,0,0,.35); }
+.gross-knopf:not(.haupt) { font-size: 1.05rem; padding: 6px 4px; }
 .gross-knopf:active { transform: translateY(1px); }
 
 /* Leiste unten: größer und kontrastreicher, damit alle die Knöpfe finden */
