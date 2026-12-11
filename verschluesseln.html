@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Kochbuch – Rezepte verschlüsseln</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 30px auto; padding: 0 16px; color: #3b2a20; background: #fbf6ec; }
+    label { display: block; margin: 16px 0 4px; font-weight: 600; }
+    input { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #d8c7a8; border-radius: 8px; box-sizing: border-box; }
+    button { margin-top: 16px; padding: 12px 20px; font-size: 1rem; border: 0; border-radius: 99px; background: #7a3e2b; color: #fff; cursor: pointer; }
+    .warnung { background: #fff3cd; padding: 10px 14px; border-radius: 8px; }
+    #log { white-space: pre-wrap; font-family: monospace; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <h1>🔐 Rezepte und Fotos verschlüsseln</h1>
+  <p class="warnung">Nur für den Besitzer, einmalig. Alle Rezepte und Fotos im Repo werden hier im Browser mit einem zufälligen
+    Schlüssel verschlüsselt und in <b>einem</b> Schritt wieder gespeichert. Danach kann sie nur noch lesen, wer das Familienpasswort
+    oder den QR-Code hat. Das Passwort wird nirgends gespeichert.</p>
+
+  <label for="pw">Familienpasswort</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button id="los">Jetzt verschlüsseln</button>
+  <p id="status"></p>
+  <div id="log"></div>
+
+  <script src="config.js"></script>
+  <script src="krypto.js"></script>
+  <script>
+    const status = (t, ok) => { const s = document.getElementById("status"); s.textContent = t; s.style.color = ok === false ? "#b3261e" : ok ? "#1e7a34" : ""; };
+    const log = (t) => (document.getElementById("log").textContent += t + "\n");
+
+    document.getElementById("los").onclick = async () => {
+      const pw = document.getElementById("pw").value;
+      const knopf = document.getElementById("los");
+      let token;
+      try {
+        status("Passwort wird geprüft …");
+        token = await entschluesseln(KOCHBUCH.schluessel, pw);
+      } catch {
+        return status("Das Passwort stimmt nicht.", false);
+      }
+      knopf.disabled = true;
+      const api = `https://api.github.com/repos/${KOCHBUCH.repo}`;
+      const kopf = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" };
+      const gh = async (pfad, opt = {}) => {
+        const a = await fetch(api + pfad, { cache: "no-store", ...opt, headers: { ...kopf, ...(opt.headers || {}) } });
+        if (!a.ok && a.status !== 404) throw new Error(`GitHub-Fehler ${a.status} bei ${pfad}`);
+        return a;
+      };
+      const post = (pfad, body) => gh(pfad, { method: "POST", body: JSON.stringify(body) }).then((a) => a.json());
+      try {
+        status("Lese das Repo …");
+        const ref = await (await gh(`/git/ref/heads/${KOCHBUCH.branch}`)).json();
+        const commit = await (await gh(`/git/commits/${ref.object.sha}`)).json();
+        const baum = await (await gh(`/git/trees/${commit.tree.sha}?recursive=1`)).json();
+        const dateien = baum.tree.filter((e) => e.type === "blob");
+        const roh = async (sha) => new Uint8Array(await (await gh(`/git/blobs/${sha}`, { headers: { Accept: "application/vnd.github.raw+json" } })).arrayBuffer());
+
+        // Inhalts-Schlüssel: vorhandenen nehmen oder neu erzeugen
+        let key, rohKey;
+        const vorhanden = dateien.find((e) => e.path === INHALT_DATEI);
+        if (vorhanden) {
+          const paket = JSON.parse(new TextDecoder().decode(await roh(vorhanden.sha)));
+          rohKey = unb64(await entschluesseln(paket.perPasswort, pw));
+          log("Vorhandener Schlüssel wird weiter benutzt.");
+        } else {
+          rohKey = crypto.getRandomValues(new Uint8Array(32));
+        }
+        key = await aesSchluessel(rohKey);
+        const neu = [];   // Einträge für den neuen Stand
+
+        // 1. Fotos verschlüsseln (.jpg -> .jpg.enc)
+        const umbenannt = {};
+        for (const e of dateien.filter((e) => e.path.startsWith("rezepte/bilder/") && !e.path.endsWith(".enc") && !e.path.endsWith(".gitkeep"))) {
+          log(`Foto: ${e.path}`);
+          const blob = await post("/git/blobs", { content: b64gross(await packen(key, await roh(e.sha))), encoding: "base64" });
+          neu.push({ path: `${e.path}.enc`, mode: "100644", type: "blob", sha: blob.sha });
+          neu.push({ path: e.path, mode: "100644", type: "blob", sha: null });   // unverschlüsselt entfernen
+          umbenannt[e.path] = `${e.path}.enc`;
+        }
+
+        // 2. Rezepte verschlüsseln (Fotopfade anpassen)
+        for (const e of dateien.filter((e) => /^rezepte\/[^/]+\.json$/.test(e.path) && e.path !== "rezepte/index.json")) {
+          let rezept;
+          try { rezept = JSON.parse(new TextDecoder().decode(await roh(e.sha))); } catch { log(`Übersprungen: ${e.path}`); continue; }
+          if (rezept.verschluesselt) {
+            if (!Object.keys(umbenannt).length) continue;
+            rezept = await rezeptAuspacken(key, rezept);
+          }
+          if (umbenannt[rezept.bild]) rezept.bild = umbenannt[rezept.bild];
+          log(`Rezept: ${e.path}`);
+          neu.push({ path: e.path, mode: "100644", type: "blob", content: await rezeptVerpacken(key, rezept) });
+        }
+
+        // 3. Schlüssel-Datei schreiben (mit Passwort und mit Token verpackt)
+        if (!vorhanden) {
+          const paket = {
+            hinweis: "Verschlüsselter Schlüssel für die Rezepte. Nicht löschen!",
+            perPasswort: await verschluesseln(b64gross(rohKey), pw),
+            perToken: b64gross(await packen(await tokenSchluessel(token), rohKey)),
+          };
+          neu.push({ path: INHALT_DATEI, mode: "100644", type: "blob", content: JSON.stringify(paket, null, 2) + "\n" });
+        }
+        if (!neu.length) return status("✅ Alles ist schon verschlüsselt.", true);
+
+        // 4. Alles in einem Schritt speichern
+        status("Speichere …");
+        const neuerBaum = await post("/git/trees", { base_tree: commit.tree.sha, tree: neu });
+        const neuerCommit = await post("/git/commits", { message: "Rezepte und Fotos verschlüsselt", tree: neuerBaum.sha, parents: [ref.object.sha] });
+        const upd = await gh(`/git/refs/heads/${KOCHBUCH.branch}`, { method: "PATCH", body: JSON.stringify({ sha: neuerCommit.sha }) });
+        if (!upd.ok) throw new Error(`GitHub-Fehler ${upd.status} beim Speichern`);
+        localStorage.setItem("kochbuch-token", token);
+        localStorage.setItem("kochbuch-inhalt", b64gross(rohKey));
+        localStorage.removeItem("kochbuch-rezepte");
+        status("✅ Fertig! Rezepte und Fotos sind jetzt verschlüsselt. Das Kochbuch funktioniert wie vorher mit Passwort und QR-Code.", true);
+      } catch (e) {
+        status(`Das hat nicht geklappt: ${e.message}. Es wurde nichts verändert, bitte nochmal versuchen.`, false);
+      } finally {
+        knopf.disabled = false;
+        document.getElementById("pw").value = "";
+      }
+    };
+  </script>
+</body>
+</html>

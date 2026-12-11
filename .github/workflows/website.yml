@@ -4,7 +4,7 @@ name: Website veröffentlichen
 on:
   push:
     branches: [main]
-    paths-ignore: [abstimmung.json]
+    paths-ignore: [abstimmung.json, 'rezepte/**']
   workflow_dispatch:
 
 permissions:
@@ -21,12 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Rezept-Verzeichnis erzeugen
-        run: node scripts/verzeichnis-bauen.js
       - name: Seite zusammenstellen
         run: |
           mkdir _site
-          cp -r index.html schluessel.html qr.html qrcode.js style.css app.js wischen.js config.js krypto.js rezepte _site/
+          # Rezepte und Fotos kommen NICHT auf die Website. Die Seite holt sie erst
+          # nach dem Anmelden mit dem Familienpasswort direkt aus dem Repo.
+          cp index.html schluessel.html qr.html verschluesseln.html qrcode.js style.css app.js wischen.js config.js krypto.js _site/
+          printf 'User-agent: *\nDisallow: /\n' > _site/robots.txt
           # Neue Version erzwingen: Handys sollen nicht alte Dateien aus dem Zwischenspeicher nehmen
           V="${GITHUB_SHA::8}"
           sed -i -E "s/(src|href)=\"([a-z]+\.(js|css))\"/\1=\"\2?v=$V\"/g" _site/*.html
