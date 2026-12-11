@@ -3,6 +3,8 @@
 //  links (lieber nicht). Gerichte, die ALLE mögen, werden angezeigt.
 //  Pro Runde wird festgelegt, wer mitisst ("dabei"); nur diese Personen
 //  zählen für das Ergebnis (z. B. Jana ist nicht da → nur die anderen).
+//  Super-Like (⭐ / nach oben wischen, beliebig oft): zählt wie ein Like;
+//  im Ergebnis zeigt ein Kürzel (Y, J, M&P …), wer es super-geliked hat.
 //  Die Stimmen liegen kurzzeitig in der Datei abstimmung.json im Repo
 //  und verfallen automatisch nach KOCHBUCH.rundeStunden Stunden.
 // ======================================================================
@@ -10,10 +12,18 @@ const W_DATEI = "abstimmung.json";
 const wFenster = document.getElementById("wischen");
 const wInhalt = document.getElementById("w-inhalt");
 let wIch = localStorage.getItem("kochbuch-ich") || "";
-let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 1 | 0 }
+let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 2 (Super-Like) | 1 | 0 }
 let wStapel = [];       // noch zu wischende Rezepte
 let wStand = null;      // zuletzt geladener Stand der Abstimmung
 
+// Festes Super-Like-Abzeichen pro Person (config.js abzeichen); sonst Kürzel aus dem Namen
+const W_FARBEN = ["#c0392b", "#2f6fd6", "#8e44ad", "#16a085", "#d35400"];
+const wAbzeichen = (p) => {
+  const fest = (KOCHBUCH.abzeichen || {})[p] || {};
+  const kuerzel = fest.kuerzel || p.split(/\s*(?:&|\+|\bund\b)\s*/).filter(Boolean).map((t) => t.trim()[0].toUpperCase()).join("&");
+  const farbe = /^#[0-9a-f]{3,8}$/i.test(fest.farbe || "") ? fest.farbe : W_FARBEN[Math.max(0, wPersonen().indexOf(p)) % W_FARBEN.length];
+  return `<span class="w-abzeichen" style="background:${farbe}" title="Super-Like von ${esc(p)}"><i>⭐</i>${esc(kuerzel)}</span>`;
+};
 const wPersonen = () => KOCHBUCH.personen || ["Mama & Pa", "Yannick", "Jana"];
 const wLeer = (dabei = wPersonen()) => ({ gestartet: new Date().toISOString(), dabei: [...dabei], stimmen: {} });
 // Wer in dieser Runde mitisst. Alte Runden ohne Angabe: alle.
@@ -132,36 +142,41 @@ function wKarte() {
       <div class="w-karte" id="w-karte">
         ${bild ? `<img src="${esc(bild)}" alt="" draggable="false">` : `<div class="w-ohne">🍲</div>`}
         <div class="w-name"><strong>${esc(r.titel)}</strong>${r.kategorie ? `<span>${esc(r.kategorie)}</span>` : ""}</div>
-        <div class="w-stempel ja">LECKER</div><div class="w-stempel nein">NÖ</div>
+        <div class="w-stempel ja">LECKER</div><div class="w-stempel nein">NÖ</div><div class="w-stempel super">⭐ SUPER</div>
       </div>
     </div>
     <p class="w-rest">noch ${wStapel.length}</p>
     <div class="w-knoepfe">
       <button class="w-nein" aria-label="Lieber nicht">✕</button>
-      <button class="w-ergebnis-knopf">Ergebnis</button>
+      <button class="w-super" aria-label="Super-Like">⭐</button>
       <button class="w-ja" aria-label="Mag ich">♥</button>
-    </div>`;
+    </div>
+    <p class="w-unter-knoepfe">⭐ oder nach oben wischen = Super-Like · <button class="w-ergebnis-knopf">Ergebnis</button></p>`;
   const karte = document.getElementById("w-karte");
   wInhalt.querySelector(".w-nein").onclick = () => wWisch(karte, 0);
   wInhalt.querySelector(".w-ja").onclick = () => wWisch(karte, 1);
+  wInhalt.querySelector(".w-super").onclick = () => wWisch(karte, 2);
   wInhalt.querySelector(".w-ergebnis-knopf").onclick = () => wFertig();
 
   // Ziehen mit Finger oder Maus
-  let x0 = null, y0 = 0, dx = 0;
-  karte.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; karte.setPointerCapture(e.pointerId); karte.style.transition = "none"; };
+  let x0 = null, y0 = 0, dx = 0, dy = 0;
+  karte.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; dy = 0; karte.setPointerCapture(e.pointerId); karte.style.transition = "none"; };
   karte.onpointermove = (e) => {
     if (x0 === null) return;
     dx = e.clientX - x0;
-    const dy = (e.clientY - y0) * 0.3;
-    karte.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 15}deg)`;
-    karte.querySelector(".ja").style.opacity = Math.max(0, dx / 100);
-    karte.querySelector(".nein").style.opacity = Math.max(0, -dx / 100);
+    dy = e.clientY - y0;
+    const hoch = -dy > Math.abs(dx);
+    karte.style.transform = hoch ? `translate(${dx * 0.3}px, ${dy}px)` : `translate(${dx}px, ${dy * 0.3}px) rotate(${dx / 15}deg)`;
+    karte.querySelector(".ja").style.opacity = hoch ? 0 : Math.max(0, dx / 100);
+    karte.querySelector(".nein").style.opacity = hoch ? 0 : Math.max(0, -dx / 100);
+    karte.querySelector(".super").style.opacity = hoch ? Math.max(0, -dy / 100) : 0;
   };
   karte.onpointerup = karte.onpointercancel = () => {
     if (x0 === null) return;
     x0 = null;
     karte.style.transition = "";
-    if (Math.abs(dx) > 90) wWisch(karte, dx > 0 ? 1 : 0);
+    if (-dy > 110 && -dy > Math.abs(dx)) wWisch(karte, 2);
+    else if (Math.abs(dx) > 90) wWisch(karte, dx > 0 ? 1 : 0);
     else { karte.style.transform = ""; karte.querySelectorAll(".w-stempel").forEach((s) => (s.style.opacity = 0)); }
   };
 }
@@ -170,8 +185,8 @@ function wWisch(karte, mag) {
   const r = wStapel.shift();
   wMeine[r.id] = mag;
   karte.style.transition = "transform .35s ease-in";
-  karte.querySelector(mag ? ".ja" : ".nein").style.opacity = 1;
-  karte.style.transform = `translate(${mag ? 150 : -150}vw, 0) rotate(${mag ? 30 : -30}deg)`;
+  karte.querySelector([".nein", ".ja", ".super"][mag]).style.opacity = 1;
+  karte.style.transform = mag === 2 ? "translate(0, -120vh)" : `translate(${mag ? 150 : -150}vw, 0) rotate(${mag ? 30 : -30}deg)`;
   setTimeout(wKarte, 250);
   // Zwischendurch speichern, damit nichts verloren geht
   if (Object.keys(wMeine).length >= 8) wMeineSpeichern(true);
@@ -203,7 +218,8 @@ async function wFertig() {
   const personen = wDabei(wStand);
   const st = wStand.stimmen;
   const alle = alleEintraege();
-  const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
+  const superVon = (r) => personen.filter((p) => st[p][r.id] === 2);
+  const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] >= 1));
   const status = personen.map((p) => {
     const n = Object.keys(st[p] || {}).filter((id) => alle.some((r) => r.id === id)).length;
     const fertig = n >= alle.length;
@@ -217,7 +233,8 @@ async function wFertig() {
       <p class="w-klein">${treffer.length ? `Diese Gerichte mögen ${wWer(personen)}:` : alleFertig ? `Es gibt kein Gericht, das ${wWer(personen)} mögen. Neue Runde?` : `Sobald ${wWer(personen)} gewischt haben, steht hier, was allen schmeckt.`}</p>
       <ul class="w-treffer">${treffer.map((r) => {
         const b = sichereUrl(r._vorschau || r.bild);
-        return `<li><a href="#" data-zu="${esc(r.id)}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong></a></li>`;
+        const sup = superVon(r);
+        return `<li><a href="#" data-zu="${esc(r.id)}" class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}</a></li>`;
       }).join("")}</ul>
       <h3>Wer isst mit?</h3>
       ${wAuswahl(personen)}
