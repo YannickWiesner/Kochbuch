@@ -1,4 +1,20 @@
 {
   "gestartet": "2026-12-11T18:45:02.273Z",
-  "stimmen": {}
+  "stimmen": {
+    "Jana": {
+      "cremige-gochujang-ramen-mit-pak-choi-enoki": 1,
+      "gefuellte-paprika-mit-quinoa-feta": 2,
+      "gnocchi-pfanne-mit-tomaten-sahne-sosse": 1,
+      "halloumi-korma-mit-spinat": 0,
+      "kartoffel-hack-topf-mit-paprika": 0,
+      "kartoffelpuffer-mit-apfelmus": 1,
+      "linsen-mit-spaetzle-und-saitenwuerstle": 1,
+      "mac-and-cheese-mit-karamellisierten-zwiebeln": 1
+    }
+  },
+  "dabei": [
+    "Mama & Pa",
+    "Yannick",
+    "Jana"
+  ]
 }
