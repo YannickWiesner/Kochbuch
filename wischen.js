@@ -1,6 +1,8 @@
 // ======================================================================
 //  "Was essen wir?" – jeder wischt Gerichte nach rechts (mag ich) oder
 //  links (lieber nicht). Gerichte, die ALLE mögen, werden angezeigt.
+//  Pro Runde wird festgelegt, wer mitisst ("dabei"); nur diese Personen
+//  zählen für das Ergebnis (z. B. Jana ist nicht da → nur die anderen).
 //  Die Stimmen liegen kurzzeitig in der Datei abstimmung.json im Repo
 //  und verfallen automatisch nach KOCHBUCH.rundeStunden Stunden.
 // ======================================================================
@@ -13,7 +15,12 @@ let wStapel = [];       // noch zu wischende Rezepte
 let wStand = null;      // zuletzt geladener Stand der Abstimmung
 
 const wPersonen = () => KOCHBUCH.personen || ["Mama & Pa", "Yannick", "Jana"];
-const wLeer = () => ({ gestartet: new Date().toISOString(), stimmen: {} });
+const wLeer = (dabei = wPersonen()) => ({ gestartet: new Date().toISOString(), dabei: [...dabei], stimmen: {} });
+// Wer in dieser Runde mitisst. Alte Runden ohne Angabe: alle.
+const wDabei = (d) => {
+  const liste = Array.isArray(d && d.dabei) ? wPersonen().filter((p) => d.dabei.includes(p)) : [];
+  return liste.length ? liste : wPersonen();
+};
 const wAbgelaufen = (d) => !d.gestartet || Date.now() - new Date(d.gestartet) > (KOCHBUCH.rundeStunden || 48) * 3600e3;
 
 // ---------- GitHub: Abstimmung lesen / schreiben ----------
@@ -28,6 +35,7 @@ async function wLaden(token) {
   try { daten = JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g, "")))); } catch { daten = wLeer(); }
   if (wAbgelaufen(daten)) daten = wLeer();
   daten.stimmen = daten.stimmen || {};
+  daten.dabei = wDabei(daten);
   return { daten, sha: j.sha };
 }
 
@@ -106,6 +114,7 @@ async function wStarten() {
   } catch (e) {
     return wFehler(e);
   }
+  if (!wDabei(wStand).includes(wIch)) return wNichtDabei();
   const schon = { ...(wStand.stimmen[wIch] || {}), ...wMeine };
   wStapel = alleEintraege().filter((r) => r.id && !(r.id in schon));
   wKarte();
@@ -191,7 +200,7 @@ async function wFertig() {
   } catch (e) {
     return wFehler(e);
   }
-  const personen = wPersonen();
+  const personen = wDabei(wStand);
   const st = wStand.stimmen;
   const alle = alleEintraege();
   const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
@@ -205,11 +214,14 @@ async function wFertig() {
 
   wInhalt.innerHTML = `<div class="w-ergebnis">
       <h2>${treffer.length ? `🎉 ${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}` : "Noch kein Treffer"}</h2>
-      <p class="w-klein">${treffer.length ? "Diese Gerichte mögen alle:" : alleFertig ? "Es gibt kein Gericht, das alle mögen. Neue Runde?" : "Sobald alle gewischt haben, steht hier, was alle mögen."}</p>
+      <p class="w-klein">${treffer.length ? `Diese Gerichte mögen ${wWer(personen)}:` : alleFertig ? `Es gibt kein Gericht, das ${wWer(personen)} mögen. Neue Runde?` : `Sobald ${wWer(personen)} gewischt haben, steht hier, was allen schmeckt.`}</p>
       <ul class="w-treffer">${treffer.map((r) => {
         const b = sichereUrl(r._vorschau || r.bild);
         return `<li><a href="#" data-zu="${esc(r.id)}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong></a></li>`;
       }).join("")}</ul>
+      <h3>Wer isst mit?</h3>
+      ${wAuswahl(personen)}
+      <p class="w-klein">Antippen, um jemanden dazu- oder rauszunehmen. Stimmen gehen dabei nicht verloren.</p>
       <h3>Wer hat schon gewischt?</h3>
       <ul class="w-status">${status}</ul>
       <p class="w-klein">Diese Runde läuft bis ${bis.toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr. Danach verfallen alle Stimmen automatisch und es beginnt eine neue Runde.</p>
@@ -227,13 +239,86 @@ async function wFertig() {
   }));
   const weiter = document.getElementById("w-weiter");
   if (weiter) weiter.onclick = () => wKarte();
-  document.getElementById("w-neu").onclick = async () => {
-    if (!confirm("Alle Stimmen von allen löschen und neu anfangen?")) return;
+  wAuswahlAktiv(personen, async (neu) => {
     try {
-      await wSpeichern(gemerkterToken(), () => wLeer(), "Abstimmung: neue Runde");
+      wStand = await wSpeichern(gemerkterToken(), (d) => ({ ...d, dabei: neu }), `Abstimmung: dabei ${neu.join(", ")}`);
+      wFertig();
+    } catch (e) { wFehler(e); }
+  });
+  document.getElementById("w-neu").onclick = () => wNeueRunde();
+}
+
+// "Mama & Pa und Yannick" / "alle drei" …
+function wWer(personen) {
+  if (personen.length === wPersonen().length) return "alle";
+  if (personen.length === 1) return personen[0];
+  return personen.slice(0, -1).join(", ") + " und " + personen[personen.length - 1];
+}
+
+// Antippbare Knöpfe für alle Personen; die Ausgewählten sind hervorgehoben
+function wAuswahl(dabei) {
+  return `<div class="w-dabei">${wPersonen().map((p) =>
+    `<button type="button" class="w-dabei-knopf ${dabei.includes(p) ? "an" : ""}" data-dabei="${esc(p)}" aria-pressed="${dabei.includes(p)}">${dabei.includes(p) ? "✓" : "✕"} ${esc(p)}</button>`).join("")}</div>`;
+}
+// geaendert(neueListe) wird bei jedem Antippen aufgerufen; mindestens eine Person bleibt dabei
+function wAuswahlAktiv(dabei, geaendert) {
+  let liste = [...dabei];
+  wInhalt.querySelectorAll("[data-dabei]").forEach((b) => (b.onclick = () => {
+    const p = b.dataset.dabei;
+    const neu = liste.includes(p) ? liste.filter((x) => x !== p) : wPersonen().filter((x) => x === p || liste.includes(x));
+    if (!neu.length) { alert("Mindestens eine Person muss mitessen 🙂"); return; }
+    liste = neu;
+    wInhalt.querySelectorAll("[data-dabei]").forEach((k) => {
+      const an = liste.includes(k.dataset.dabei);
+      k.classList.toggle("an", an);
+      k.setAttribute("aria-pressed", an);
+      k.textContent = `${an ? "✓" : "✕"} ${k.dataset.dabei}`;
+    });
+    geaendert(liste);
+  }));
+}
+
+// Neue Runde: erst auswählen, wer diesmal mitisst
+function wNeueRunde() {
+  let auswahl = wStand ? wDabei(wStand) : wPersonen();
+  wInhalt.innerHTML = `<div class="w-mitte">
+      <h2>Wer isst diesmal mit?</h2>
+      <p class="w-klein">Nur wer mitisst, stimmt ab. Alle bisherigen Stimmen werden gelöscht.</p>
+      ${wAuswahl(auswahl)}
+      <div class="w-unten">
+        <button id="w-los">Neue Runde starten</button>
+        <button id="w-abbrechen" class="w-zweit">Abbrechen</button>
+      </div>
+    </div>`;
+  wAuswahlAktiv(auswahl, (neu) => (auswahl = neu));
+  document.getElementById("w-abbrechen").onclick = () => wFertig();
+  document.getElementById("w-los").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Moment …";
+    try {
+      wStand = await wSpeichern(gemerkterToken(), () => wLeer(auswahl), `Abstimmung: neue Runde (${auswahl.join(", ")})`);
       wMeine = {};
       wStarten();
-    } catch (e) { wFehler(e); }
+    } catch (err) { wFehler(err); }
+  };
+}
+
+// Wer diese Runde nicht mitisst, kann sich selbst dazunehmen oder nur das Ergebnis ansehen
+function wNichtDabei() {
+  wInhalt.innerHTML = `<div class="w-mitte">
+      <h2>Du isst diesmal nicht mit</h2>
+      <p class="w-klein">In dieser Runde stimmen nur ${esc(wWer(wDabei(wStand)))} ab.</p>
+      <div class="w-unten">
+        <button id="w-mitmachen">Doch mitessen und abstimmen</button>
+        <button id="w-nur-ergebnis" class="w-zweit">Nur Ergebnis ansehen</button>
+      </div>
+    </div>`;
+  document.getElementById("w-nur-ergebnis").onclick = () => wFertig();
+  document.getElementById("w-mitmachen").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Moment …";
+    try {
+      wStand = await wSpeichern(gemerkterToken(), (d) => ({ ...d, dabei: wPersonen().filter((p) => p === wIch || d.dabei.includes(p)) }), `Abstimmung: ${wIch} isst mit`);
+      wStarten();
+    } catch (err) { wFehler(err); }
   };
 }
 

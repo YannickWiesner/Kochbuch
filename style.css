@@ -191,6 +191,11 @@ body.wischen-offen #leiste { display: none; }
 .w-unten { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .w-unten button { height: 48px; border-radius: 99px; border: 0; font-size: 1rem; font-weight: 600; cursor: pointer; background: #e9b949; color: #3b2a20; }
 .w-unten .w-zweit { background: rgba(255,255,255,.14); color: #fff; }
+.w-dabei { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 6px; }
+.w-dabei-knopf { min-height: 48px; padding: 0 18px; border-radius: 99px; font-size: 1.05rem; font-weight: 600; cursor: pointer;
+  border: 2px dashed rgba(255,255,255,.35); background: transparent; color: rgba(255,255,255,.6); }
+.w-dabei-knopf.an { border: 2px solid #f6e7cf; background: #f6e7cf; color: #3b2a20; }
+.w-mitte .w-klein { margin: .4em 0 1em; }
 
 .rezept-aktionen { display: flex; gap: 10px; justify-content: center; margin-top: 2.2em; }
 .rezept-aktionen button { border: 1px solid #d8c7a8; background: #fff; color: var(--tinte); border-radius: 99px;
