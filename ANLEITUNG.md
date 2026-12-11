@@ -73,6 +73,10 @@ Auf dem Umschlag und im Inhaltsverzeichnis gibt es den Knopf **🍽️ Was essen
 
 Die Stimmen liegen nur kurz in der Datei `abstimmung.json` im Repo, damit alle Handys dasselbe sehen.
 Nach 48 Stunden verfällt eine Runde automatisch, oder man tippt auf **Neue Runde starten**.
+
+**Wer isst mit?** Beim Starten einer neuen Runde tippt man an, wer diesmal mitisst (z. B. Jana ist nicht da → nur „Mama & Pa“ und „Yannick“). Nur diese Personen stimmen ab, und „mögen alle“ gilt nur für sie. Auf der Ergebnis-Seite kann man die Auswahl jederzeit ändern, ohne dass Stimmen verloren gehen. Wer nicht ausgewählt ist, kann sich mit **Doch mitessen** selbst dazunehmen.
+
+**⭐ Super-Like:** Mit dem Stern-Knopf oder durch Wischen nach oben markiert man ein Gericht als besonderen Wunsch (beliebig oft). Ein Super-Like zählt wie ein Like. Bei den Treffern sieht man dann ein hervorgehobenes Abzeichen, wer es super-geliked hat (Y = Yannick, J = Jana, M&P = Mama & Pa). Kürzel und Farben stehen in `config.js` unter `abzeichen`.
 Namen und Dauer kann man in `config.js` ändern (`personen`, `rundeStunden`).
 
 ## Sicherheit – bitte lesen

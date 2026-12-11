@@ -14,6 +14,13 @@ const KOCHBUCH = {
   // Wer beim "Was essen wir?"-Wischen mitmacht
   personen: ["Mama & Pa", "Yannick", "Jana"],
 
+  // Feste Super-Like-Abzeichen: Kürzel und Farbe pro Person
+  abzeichen: {
+    "Mama & Pa": { kuerzel: "M&P", farbe: "#c0392b" },
+    "Yannick":   { kuerzel: "Y",   farbe: "#2f6fd6" },
+    "Jana":      { kuerzel: "J",   farbe: "#8e44ad" },
+  },
+
   // Nach wie vielen Stunden die Wisch-Runde automatisch verfällt
   rundeStunden: 48,
 };

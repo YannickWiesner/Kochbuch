@@ -60,11 +60,6 @@ h2 { font-size: 1.7rem; }
 h3 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; color: var(--akzent); margin: 1.6em 0 .6em; border-bottom: 1px solid #e0d2b8; padding-bottom: .3em; }
 p, li { font-size: 1.05rem; line-height: 1.55; }
 
-.cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  background: linear-gradient(135deg, #8a4a33, #5e2e1f); color: #f6e7cf; }
-.cover h1 { color: #f6e7cf; font-size: 2.6rem; }
-.cover .deko { font-size: 4rem; margin-bottom: .2em; }
-.cover .hinweis { margin-top: 2.5em; opacity: .8; font-size: .95rem; }
 
 .meta { color: #8a7563; font-style: italic; margin: 0 0 1em; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: .4em 0 1em; }
@@ -104,7 +99,7 @@ ol.schritte li::before { content: counter(s); position: absolute; left: 0; top: 
 }
 #leiste #zurueck, #leiste #weiter { font-size: 1.7rem; padding: 0; }
 #leiste button:disabled { opacity: .3; }
-#leiste #neu-knopf { background: #e9b949; color: #3b2a20; font-weight: 600; }
+#leiste #neu-knopf { white-space: nowrap; background: #e9b949; color: #3b2a20; font-weight: 600; }
 #seitenzahl { color: #f3e3cc; min-width: 52px; text-align: center; font-size: .9rem; }
 
 /* ---------- Formular ---------- */
@@ -176,7 +171,15 @@ body.wischen-offen #leiste { display: none; }
 .w-knoepfe button { border: 0; cursor: pointer; border-radius: 50%; width: 64px; height: 64px; font-size: 1.8rem; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .w-nein { color: #ff5a5f; }
 .w-ja { color: #e0245e; }
-.w-knoepfe .w-ergebnis-knopf { width: auto; height: 44px; border-radius: 99px; padding: 0 16px; font-size: .95rem; background: rgba(255,255,255,.18); color: #fff; box-shadow: none; }
+.w-knoepfe .w-super { width: 52px; height: 52px; font-size: 1.5rem; background: #2f6fd6; }
+.w-stempel.super { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); color: #5aa2ff; white-space: nowrap; }
+.w-unter-knoepfe { text-align: center; font-size: .85rem; opacity: .85; margin: 10px 0 0; }
+.w-ergebnis-knopf { margin-left: 4px; height: 34px; border-radius: 99px; padding: 0 14px; border: 0; font-size: .9rem; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; }
+.w-supers { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.w-abzeichen { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: #fff; font: 800 .8rem system-ui, sans-serif; letter-spacing: -.02em; border: 2px solid #e9b949; box-shadow: 0 0 0 2px #fff, 0 0 10px 2px rgba(233,185,73,.9); }
+.w-treffer a.mit-super { outline: 3px solid #e9b949; box-shadow: 0 0 14px rgba(233,185,73,.6); }
+.w-abzeichen i { position: absolute; top: -9px; right: -9px; font-style: normal; font-size: 1rem; text-shadow: 0 0 3px #fff; }
 
 .w-ergebnis { max-width: 460px; width: 100%; margin: 0 auto; }
 .w-ergebnis h3 { color: #e9b949; font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; margin: 1.6em 0 .5em; }
@@ -191,6 +194,11 @@ body.wischen-offen #leiste { display: none; }
 .w-unten { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .w-unten button { height: 48px; border-radius: 99px; border: 0; font-size: 1rem; font-weight: 600; cursor: pointer; background: #e9b949; color: #3b2a20; }
 .w-unten .w-zweit { background: rgba(255,255,255,.14); color: #fff; }
+.w-dabei { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 6px; }
+.w-dabei-knopf { min-height: 48px; padding: 0 18px; border-radius: 99px; font-size: 1.05rem; font-weight: 600; cursor: pointer;
+  border: 2px dashed rgba(255,255,255,.35); background: transparent; color: rgba(255,255,255,.6); }
+.w-dabei-knopf.an { border: 2px solid #f6e7cf; background: #f6e7cf; color: #3b2a20; }
+.w-mitte .w-klein { margin: .4em 0 1em; }
 
 .rezept-aktionen { display: flex; gap: 10px; justify-content: center; margin-top: 2.2em; }
 .rezept-aktionen button { border: 1px solid #d8c7a8; background: #fff; color: var(--tinte); border-radius: 99px;
@@ -268,3 +276,47 @@ body.einkauf-offen #leiste { display: none; }
 .e-liste li.erledigt .e-text { text-decoration: line-through; opacity: .45; }
 .e-vorrat .e-text { font-size: .98rem; }
 .e-fuss-liste { position: static; }
+
+/* ======================================================================
+   Umschlag im Stil eines alten Kochbuchs aus Omas Schrank:
+   flaschengrüner Leineneinband, Goldprägung, Zierrahmen, eingeklebtes Foto.
+   Schrift: IM Fell English (frei, OFL), liegt in schrift/.
+   ====================================================================== */
+@font-face { font-family: "Fell"; font-style: normal; font-display: swap; src: url(schrift/fell.woff2) format("woff2"); }
+@font-face { font-family: "Fell"; font-style: italic; font-display: swap; src: url(schrift/fell-kursiv.woff2) format("woff2"); }
+@font-face { font-family: "Fell SC"; font-style: normal; font-display: swap; src: url(schrift/fell-kapitaelchen.woff2) format("woff2"); }
+:root {
+  --leinen: #2f4a3b;
+  --gold: #d9b45f;
+  --gold-folie: linear-gradient(175deg, #f6e2a4 0%, #d6ab50 38%, #a8792a 62%, #ecca78 100%);
+  --leinen-muster:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 38%, rgba(255,255,255,.08), rgba(0,0,0,.38));
+}
+.seite.cover { container-type: size; padding: 16px; display: flex; color: var(--gold); text-align: center; border-radius: 4px 12px 12px 4px;
+  background: var(--leinen-muster), var(--leinen);
+  box-shadow: 0 12px 32px rgba(0,0,0,.5), inset 12px 0 14px -6px rgba(0,0,0,.55), inset -2px 0 3px rgba(255,255,255,.08); }
+.cover-rahmen { position: relative; flex: 1; min-height: min-content; display: flex; flex-direction: column; align-items: center;
+  padding: 26px 14px 38px; border: 2px solid rgba(217,180,95,.85); outline: 1px solid rgba(217,180,95,.55); outline-offset: -8px; }
+.cover-ecke { position: absolute; width: 22px; height: 22px; color: var(--gold); font: 1.25rem/22px serif; }
+.cover-ecke.lo { top: 12px; left: 12px; } .cover-ecke.ro { top: 12px; right: 12px; transform: scaleX(-1); }
+.cover-ecke.lu { bottom: 12px; left: 12px; transform: scaleY(-1); } .cover-ecke.ru { bottom: 12px; right: 12px; transform: scale(-1); }
+.gold { background: var(--gold-folie); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
+.cover-kopf { font: .92rem "Fell SC", Georgia, serif; letter-spacing: .2em; margin: 4px 0 0; }
+.cover h1 { font: clamp(2rem, min(10.5vw, 6.2vh), 3.3rem)/1 "Fell", Georgia, serif; margin: .2em 0 .05em; color: transparent; }
+.cover h1 small { display: block; font: italic .52em "Fell", Georgia, serif; margin-bottom: .12em; }
+.cover-zier { display: flex; align-items: center; gap: 10px; width: 70%; max-width: 220px; margin: .3em auto .7em; color: var(--gold); font-size: 1.1rem; line-height: 1; }
+.cover-zier::before, .cover-zier::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .7; }
+.cover-bild { height: clamp(84px, 100cqh - 390px, 260px); aspect-ratio: 4 / 5; flex: none; border-radius: 50%; padding: 5px; margin: 0 0 10px;
+  background: var(--gold-folie); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+.cover-bild img, .cover-bild .leer { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 4px solid #f6eedb; background: #e9dbb9; }
+.cover-bild img { filter: sepia(.15); }
+.cover-bild .leer { display: flex; align-items: center; justify-content: center; font-size: 4.2rem; }
+.cover-unter { margin: 0 0 .9em; font: italic 1.1rem "Fell", Georgia, serif; color: #eadcb2; }
+.cover-knoepfe { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 270px; margin-top: auto; }
+.cover .wisch-start { margin: 0; width: 100%; height: 44px; padding: 0 16px; border-radius: 3px; font: 1.12rem "Fell SC", Georgia, serif; letter-spacing: .05em;
+  background: #f6eedb; color: #2e2622; border: 1px solid var(--gold); box-shadow: 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 3px #f6eedb, inset 0 0 0 4px rgba(154,47,36,.45); }
+.cover .wisch-start.zweit { background: transparent; color: var(--gold); box-shadow: none; }

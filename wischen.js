@@ -1,6 +1,10 @@
 // ======================================================================
 //  "Was essen wir?" – jeder wischt Gerichte nach rechts (mag ich) oder
 //  links (lieber nicht). Gerichte, die ALLE mögen, werden angezeigt.
+//  Pro Runde wird festgelegt, wer mitisst ("dabei"); nur diese Personen
+//  zählen für das Ergebnis (z. B. Jana ist nicht da → nur die anderen).
+//  Super-Like (⭐ / nach oben wischen, beliebig oft): zählt wie ein Like;
+//  im Ergebnis zeigt ein Kürzel (Y, J, M&P …), wer es super-geliked hat.
 //  Die Stimmen liegen kurzzeitig in der Datei abstimmung.json im Repo
 //  und verfallen automatisch nach KOCHBUCH.rundeStunden Stunden.
 // ======================================================================
@@ -8,12 +12,25 @@ const W_DATEI = "abstimmung.json";
 const wFenster = document.getElementById("wischen");
 const wInhalt = document.getElementById("w-inhalt");
 let wIch = localStorage.getItem("kochbuch-ich") || "";
-let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 1 | 0 }
+let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 2 (Super-Like) | 1 | 0 }
 let wStapel = [];       // noch zu wischende Rezepte
 let wStand = null;      // zuletzt geladener Stand der Abstimmung
 
+// Festes Super-Like-Abzeichen pro Person (config.js abzeichen); sonst Kürzel aus dem Namen
+const W_FARBEN = ["#c0392b", "#2f6fd6", "#8e44ad", "#16a085", "#d35400"];
+const wAbzeichen = (p) => {
+  const fest = (KOCHBUCH.abzeichen || {})[p] || {};
+  const kuerzel = fest.kuerzel || p.split(/\s*(?:&|\+|\bund\b)\s*/).filter(Boolean).map((t) => t.trim()[0].toUpperCase()).join("&");
+  const farbe = /^#[0-9a-f]{3,8}$/i.test(fest.farbe || "") ? fest.farbe : W_FARBEN[Math.max(0, wPersonen().indexOf(p)) % W_FARBEN.length];
+  return `<span class="w-abzeichen" style="background:${farbe}" title="Super-Like von ${esc(p)}"><i>⭐</i>${esc(kuerzel)}</span>`;
+};
 const wPersonen = () => KOCHBUCH.personen || ["Mama & Pa", "Yannick", "Jana"];
-const wLeer = () => ({ gestartet: new Date().toISOString(), stimmen: {} });
+const wLeer = (dabei = wPersonen()) => ({ gestartet: new Date().toISOString(), dabei: [...dabei], stimmen: {} });
+// Wer in dieser Runde mitisst. Alte Runden ohne Angabe: alle.
+const wDabei = (d) => {
+  const liste = Array.isArray(d && d.dabei) ? wPersonen().filter((p) => d.dabei.includes(p)) : [];
+  return liste.length ? liste : wPersonen();
+};
 const wAbgelaufen = (d) => !d.gestartet || Date.now() - new Date(d.gestartet) > (KOCHBUCH.rundeStunden || 48) * 3600e3;
 
 // ---------- GitHub: Abstimmung lesen / schreiben ----------
@@ -28,6 +45,7 @@ async function wLaden(token) {
   try { daten = JSON.parse(new TextDecoder().decode(unb64(j.content.replace(/\s/g, "")))); } catch { daten = wLeer(); }
   if (wAbgelaufen(daten)) daten = wLeer();
   daten.stimmen = daten.stimmen || {};
+  daten.dabei = wDabei(daten);
   return { daten, sha: j.sha };
 }
 
@@ -106,6 +124,7 @@ async function wStarten() {
   } catch (e) {
     return wFehler(e);
   }
+  if (!wDabei(wStand).includes(wIch)) return wNichtDabei();
   const schon = { ...(wStand.stimmen[wIch] || {}), ...wMeine };
   wStapel = alleEintraege().filter((r) => r.id && !(r.id in schon));
   wKarte();
@@ -123,36 +142,41 @@ function wKarte() {
       <div class="w-karte" id="w-karte">
         ${bild ? `<img src="${esc(bild)}" alt="" draggable="false">` : `<div class="w-ohne">🍲</div>`}
         <div class="w-name"><strong>${esc(r.titel)}</strong>${r.kategorie ? `<span>${esc(r.kategorie)}</span>` : ""}</div>
-        <div class="w-stempel ja">LECKER</div><div class="w-stempel nein">NÖ</div>
+        <div class="w-stempel ja">LECKER</div><div class="w-stempel nein">NÖ</div><div class="w-stempel super">⭐ SUPER</div>
       </div>
     </div>
     <p class="w-rest">noch ${wStapel.length}</p>
     <div class="w-knoepfe">
       <button class="w-nein" aria-label="Lieber nicht">✕</button>
-      <button class="w-ergebnis-knopf">Ergebnis</button>
+      <button class="w-super" aria-label="Super-Like">⭐</button>
       <button class="w-ja" aria-label="Mag ich">♥</button>
-    </div>`;
+    </div>
+    <p class="w-unter-knoepfe">⭐ oder nach oben wischen = Super-Like · <button class="w-ergebnis-knopf">Ergebnis</button></p>`;
   const karte = document.getElementById("w-karte");
   wInhalt.querySelector(".w-nein").onclick = () => wWisch(karte, 0);
   wInhalt.querySelector(".w-ja").onclick = () => wWisch(karte, 1);
+  wInhalt.querySelector(".w-super").onclick = () => wWisch(karte, 2);
   wInhalt.querySelector(".w-ergebnis-knopf").onclick = () => wFertig();
 
   // Ziehen mit Finger oder Maus
-  let x0 = null, y0 = 0, dx = 0;
-  karte.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; karte.setPointerCapture(e.pointerId); karte.style.transition = "none"; };
+  let x0 = null, y0 = 0, dx = 0, dy = 0;
+  karte.onpointerdown = (e) => { x0 = e.clientX; y0 = e.clientY; dx = 0; dy = 0; karte.setPointerCapture(e.pointerId); karte.style.transition = "none"; };
   karte.onpointermove = (e) => {
     if (x0 === null) return;
     dx = e.clientX - x0;
-    const dy = (e.clientY - y0) * 0.3;
-    karte.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 15}deg)`;
-    karte.querySelector(".ja").style.opacity = Math.max(0, dx / 100);
-    karte.querySelector(".nein").style.opacity = Math.max(0, -dx / 100);
+    dy = e.clientY - y0;
+    const hoch = -dy > Math.abs(dx);
+    karte.style.transform = hoch ? `translate(${dx * 0.3}px, ${dy}px)` : `translate(${dx}px, ${dy * 0.3}px) rotate(${dx / 15}deg)`;
+    karte.querySelector(".ja").style.opacity = hoch ? 0 : Math.max(0, dx / 100);
+    karte.querySelector(".nein").style.opacity = hoch ? 0 : Math.max(0, -dx / 100);
+    karte.querySelector(".super").style.opacity = hoch ? Math.max(0, -dy / 100) : 0;
   };
   karte.onpointerup = karte.onpointercancel = () => {
     if (x0 === null) return;
     x0 = null;
     karte.style.transition = "";
-    if (Math.abs(dx) > 90) wWisch(karte, dx > 0 ? 1 : 0);
+    if (-dy > 110 && -dy > Math.abs(dx)) wWisch(karte, 2);
+    else if (Math.abs(dx) > 90) wWisch(karte, dx > 0 ? 1 : 0);
     else { karte.style.transform = ""; karte.querySelectorAll(".w-stempel").forEach((s) => (s.style.opacity = 0)); }
   };
 }
@@ -161,8 +185,8 @@ function wWisch(karte, mag) {
   const r = wStapel.shift();
   wMeine[r.id] = mag;
   karte.style.transition = "transform .35s ease-in";
-  karte.querySelector(mag ? ".ja" : ".nein").style.opacity = 1;
-  karte.style.transform = `translate(${mag ? 150 : -150}vw, 0) rotate(${mag ? 30 : -30}deg)`;
+  karte.querySelector([".nein", ".ja", ".super"][mag]).style.opacity = 1;
+  karte.style.transform = mag === 2 ? "translate(0, -120vh)" : `translate(${mag ? 150 : -150}vw, 0) rotate(${mag ? 30 : -30}deg)`;
   setTimeout(wKarte, 250);
   // Zwischendurch speichern, damit nichts verloren geht
   if (Object.keys(wMeine).length >= 8) wMeineSpeichern(true);
@@ -191,10 +215,11 @@ async function wFertig() {
   } catch (e) {
     return wFehler(e);
   }
-  const personen = wPersonen();
+  const personen = wDabei(wStand);
   const st = wStand.stimmen;
   const alle = alleEintraege();
-  const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] === 1));
+  const superVon = (r) => personen.filter((p) => st[p][r.id] === 2);
+  const treffer = alle.filter((r) => personen.every((p) => st[p] && st[p][r.id] >= 1));
   const status = personen.map((p) => {
     const n = Object.keys(st[p] || {}).filter((id) => alle.some((r) => r.id === id)).length;
     const fertig = n >= alle.length;
@@ -205,11 +230,15 @@ async function wFertig() {
 
   wInhalt.innerHTML = `<div class="w-ergebnis">
       <h2>${treffer.length ? `🎉 ${treffer.length} ${treffer.length === 1 ? "Treffer" : "Treffer"}` : "Noch kein Treffer"}</h2>
-      <p class="w-klein">${treffer.length ? "Diese Gerichte mögen alle:" : alleFertig ? "Es gibt kein Gericht, das alle mögen. Neue Runde?" : "Sobald alle gewischt haben, steht hier, was alle mögen."}</p>
+      <p class="w-klein">${treffer.length ? `Diese Gerichte mögen ${wWer(personen)}:` : alleFertig ? `Es gibt kein Gericht, das ${wWer(personen)} mögen. Neue Runde?` : `Sobald ${wWer(personen)} gewischt haben, steht hier, was allen schmeckt.`}</p>
       <ul class="w-treffer">${treffer.map((r) => {
         const b = sichereUrl(r._vorschau || r.bild);
-        return `<li><a href="#" data-zu="${esc(r.id)}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong></a></li>`;
+        const sup = superVon(r);
+        return `<li><a href="#" data-zu="${esc(r.id)}" class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}</a></li>`;
       }).join("")}</ul>
+      <h3>Wer isst mit?</h3>
+      ${wAuswahl(personen)}
+      <p class="w-klein">Antippen, um jemanden dazu- oder rauszunehmen. Stimmen gehen dabei nicht verloren.</p>
       <h3>Wer hat schon gewischt?</h3>
       <ul class="w-status">${status}</ul>
       <p class="w-klein">Diese Runde läuft bis ${bis.toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr. Danach verfallen alle Stimmen automatisch und es beginnt eine neue Runde.</p>
@@ -230,13 +259,86 @@ async function wFertig() {
   if (einkauf) einkauf.onclick = () => einkaufOeffnen(treffer.map((r) => r.id));
   const weiter = document.getElementById("w-weiter");
   if (weiter) weiter.onclick = () => wKarte();
-  document.getElementById("w-neu").onclick = async () => {
-    if (!confirm("Alle Stimmen von allen löschen und neu anfangen?")) return;
+  wAuswahlAktiv(personen, async (neu) => {
     try {
-      await wSpeichern(gemerkterToken(), () => wLeer(), "Abstimmung: neue Runde");
+      wStand = await wSpeichern(gemerkterToken(), (d) => ({ ...d, dabei: neu }), `Abstimmung: dabei ${neu.join(", ")}`);
+      wFertig();
+    } catch (e) { wFehler(e); }
+  });
+  document.getElementById("w-neu").onclick = () => wNeueRunde();
+}
+
+// "Mama & Pa und Yannick" / "alle drei" …
+function wWer(personen) {
+  if (personen.length === wPersonen().length) return "alle";
+  if (personen.length === 1) return personen[0];
+  return personen.slice(0, -1).join(", ") + " und " + personen[personen.length - 1];
+}
+
+// Antippbare Knöpfe für alle Personen; die Ausgewählten sind hervorgehoben
+function wAuswahl(dabei) {
+  return `<div class="w-dabei">${wPersonen().map((p) =>
+    `<button type="button" class="w-dabei-knopf ${dabei.includes(p) ? "an" : ""}" data-dabei="${esc(p)}" aria-pressed="${dabei.includes(p)}">${dabei.includes(p) ? "✓" : "✕"} ${esc(p)}</button>`).join("")}</div>`;
+}
+// geaendert(neueListe) wird bei jedem Antippen aufgerufen; mindestens eine Person bleibt dabei
+function wAuswahlAktiv(dabei, geaendert) {
+  let liste = [...dabei];
+  wInhalt.querySelectorAll("[data-dabei]").forEach((b) => (b.onclick = () => {
+    const p = b.dataset.dabei;
+    const neu = liste.includes(p) ? liste.filter((x) => x !== p) : wPersonen().filter((x) => x === p || liste.includes(x));
+    if (!neu.length) { alert("Mindestens eine Person muss mitessen 🙂"); return; }
+    liste = neu;
+    wInhalt.querySelectorAll("[data-dabei]").forEach((k) => {
+      const an = liste.includes(k.dataset.dabei);
+      k.classList.toggle("an", an);
+      k.setAttribute("aria-pressed", an);
+      k.textContent = `${an ? "✓" : "✕"} ${k.dataset.dabei}`;
+    });
+    geaendert(liste);
+  }));
+}
+
+// Neue Runde: erst auswählen, wer diesmal mitisst
+function wNeueRunde() {
+  let auswahl = wStand ? wDabei(wStand) : wPersonen();
+  wInhalt.innerHTML = `<div class="w-mitte">
+      <h2>Wer isst diesmal mit?</h2>
+      <p class="w-klein">Nur wer mitisst, stimmt ab. Alle bisherigen Stimmen werden gelöscht.</p>
+      ${wAuswahl(auswahl)}
+      <div class="w-unten">
+        <button id="w-los">Neue Runde starten</button>
+        <button id="w-abbrechen" class="w-zweit">Abbrechen</button>
+      </div>
+    </div>`;
+  wAuswahlAktiv(auswahl, (neu) => (auswahl = neu));
+  document.getElementById("w-abbrechen").onclick = () => wFertig();
+  document.getElementById("w-los").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Moment …";
+    try {
+      wStand = await wSpeichern(gemerkterToken(), () => wLeer(auswahl), `Abstimmung: neue Runde (${auswahl.join(", ")})`);
       wMeine = {};
       wStarten();
-    } catch (e) { wFehler(e); }
+    } catch (err) { wFehler(err); }
+  };
+}
+
+// Wer diese Runde nicht mitisst, kann sich selbst dazunehmen oder nur das Ergebnis ansehen
+function wNichtDabei() {
+  wInhalt.innerHTML = `<div class="w-mitte">
+      <h2>Du isst diesmal nicht mit</h2>
+      <p class="w-klein">In dieser Runde stimmen nur ${esc(wWer(wDabei(wStand)))} ab.</p>
+      <div class="w-unten">
+        <button id="w-mitmachen">Doch mitessen und abstimmen</button>
+        <button id="w-nur-ergebnis" class="w-zweit">Nur Ergebnis ansehen</button>
+      </div>
+    </div>`;
+  document.getElementById("w-nur-ergebnis").onclick = () => wFertig();
+  document.getElementById("w-mitmachen").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "Moment …";
+    try {
+      wStand = await wSpeichern(gemerkterToken(), (d) => ({ ...d, dabei: wPersonen().filter((p) => p === wIch || d.dabei.includes(p)) }), `Abstimmung: ${wIch} isst mit`);
+      wStarten();
+    } catch (err) { wFehler(err); }
   };
 }
 
