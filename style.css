@@ -259,14 +259,10 @@ body.gesperrt #buch, body.gesperrt #leiste { display: none; }
 .cover-kopf { font: .92rem "Fell SC", Georgia, serif; letter-spacing: .2em; margin: 4px 0 0; }
 .cover h1 { font: clamp(2rem, min(10.5vw, 6.2vh), 3.3rem)/1 "Fell", Georgia, serif; margin: .2em 0 .05em; color: transparent; }
 .cover h1 small { display: block; font: italic .52em "Fell", Georgia, serif; margin-bottom: .12em; }
-.cover-zier { display: flex; align-items: center; gap: 10px; width: 70%; max-width: 220px; margin: .3em auto .7em; color: var(--gold); font-size: 1.1rem; line-height: 1; }
+.cover-zier { display: flex; align-items: center; gap: 10px; width: 70%; max-width: 220px; margin: .3em auto .4em; color: var(--gold); font-size: 1.1rem; line-height: 1; }
 .cover-zier::before, .cover-zier::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .7; }
-.cover-bild { height: clamp(84px, 100cqh - 390px, 260px); aspect-ratio: 4 / 5; flex: none; border-radius: 50%; padding: 5px; margin: 0 0 10px;
-  background: var(--gold-folie); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
-.cover-bild img, .cover-bild .leer { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
-  border: 4px solid #f6eedb; background: #e9dbb9; }
-.cover-bild img { filter: sepia(.15); }
-.cover-bild .leer { display: flex; align-items: center; justify-content: center; font-size: 4.2rem; }
+.cover-emblem { display: block; flex: none; height: clamp(84px, 100cqh - 380px, 250px); aspect-ratio: 200 / 204; margin: auto 0 8px;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
 .cover-unter { margin: 0 0 .9em; font: italic 1.1rem "Fell", Georgia, serif; color: #eadcb2; }
 .cover-knoepfe { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 270px; margin-top: auto; }
 .cover .wisch-start { margin: 0; width: 100%; height: 44px; padding: 0 16px; border-radius: 3px; font: 1.12rem "Fell SC", Georgia, serif; letter-spacing: .05em;

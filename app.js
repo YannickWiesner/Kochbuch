@@ -38,22 +38,26 @@ const hatFoto = (r) => !!(fotoUrl(r) || (r.bild || "").startsWith("rezepte/bilde
 const anzahlSeiten = () => rezepte.length + ERSTE;
 
 // ---------- Seiten erzeugen ----------
-// Foto auf dem Umschlag: jeden Tag ein anderes Gericht mit Foto
-function coverRezept() {
-  const mitFoto = alleEintraege().filter(hatFoto);
-  if (!mitFoto.length) return null;
-  const tag = Math.floor(Date.now() / 864e5);
-  return mitFoto[tag % mitFoto.length];
-}
+// Goldgeprägtes Wappen auf dem Umschlag: Lorbeerkranz mit dampfendem Kochtopf
+const COVER_WAPPEN = `<svg class="cover-emblem" viewBox="0 0 200 204" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cover-gold" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="200"><stop offset="0" stop-color="#f6e2a4"/><stop offset=".45" stop-color="#d6ab50"/><stop offset=".7" stop-color="#a8792a"/><stop offset="1" stop-color="#ecca78"/></linearGradient></defs><g fill="none" stroke="url(#cover-gold)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M83.0 184.2 L67.3 179.2 L53.0 171.2 L40.5 160.4 L30.5 147.5 L23.2 132.7 L19.0 116.8 L18.1 100.4 L20.4 84.2 L26.0 68.7 L34.5 54.7 M117.0 184.2 L132.7 179.2 L147.0 171.2 L159.5 160.4 L169.5 147.5 L176.8 132.7 L181.0 116.8 L181.9 100.4 L179.6 84.2 L174.0 68.7 L165.5 54.7" stroke-width="1.8"/><path d="M83.0 184.2Q82.0 174.5 72.7 172.0Q73.6 181.6 83.0 184.2ZM83.0 184.2Q73.3 182.8 68.6 191.2Q78.2 192.7 83.0 184.2ZM67.3 179.2Q68.4 169.8 59.9 165.6Q58.8 175.0 67.3 179.2ZM67.3 179.2Q58.4 175.8 52.3 183.1Q61.2 186.5 67.3 179.2ZM53.0 171.2Q56.0 162.4 48.6 156.8Q45.5 165.6 53.0 171.2ZM53.0 171.2Q45.2 166.1 38.0 172.0Q45.8 177.1 53.0 171.2ZM40.5 160.4Q45.3 152.7 39.1 146.0Q34.3 153.8 40.5 160.4ZM40.5 160.4Q34.2 153.9 26.2 158.3Q32.5 164.8 40.5 160.4ZM30.5 147.5Q36.7 141.1 31.9 133.5Q25.7 139.9 30.5 147.5ZM30.5 147.5Q25.8 139.9 17.3 142.7Q22.0 150.2 30.5 147.5ZM23.2 132.7Q30.5 127.9 27.3 119.8Q20.0 124.6 23.2 132.7ZM23.2 132.7Q20.3 124.5 11.7 125.7Q14.6 133.9 23.2 132.7ZM19.0 116.8Q27.0 113.8 25.3 105.5Q17.4 108.5 19.0 116.8ZM19.0 116.8Q18.0 108.4 9.5 108.0Q10.5 116.4 19.0 116.8ZM18.1 100.4Q26.3 99.2 26.2 90.9Q18.0 92.1 18.1 100.4ZM18.1 100.4Q18.9 92.1 10.8 90.2Q10.0 98.5 18.1 100.4ZM20.4 84.2Q28.5 84.8 29.9 76.8Q21.8 76.1 20.4 84.2ZM20.4 84.2Q23.0 76.4 15.6 73.2Q13.0 80.9 20.4 84.2ZM26.0 68.7Q33.6 71.1 36.3 63.6Q28.7 61.2 26.0 68.7ZM26.0 68.7Q30.1 61.9 23.5 57.5Q19.4 64.3 26.0 68.7ZM34.5 54.7Q41.2 58.5 45.1 51.8Q38.4 47.9 34.5 54.7ZM34.5 54.7Q39.9 49.1 34.3 43.7Q28.9 49.2 34.5 54.7ZM34.5 54.7Q41.7 52.6 41.7 45.1Q34.5 47.2 34.5 54.7ZM117.0 184.2Q121.8 192.7 131.4 191.2Q126.7 182.8 117.0 184.2ZM117.0 184.2Q126.4 181.6 127.3 172.0Q118.0 174.5 117.0 184.2ZM132.7 179.2Q138.8 186.5 147.7 183.1Q141.6 175.8 132.7 179.2ZM132.7 179.2Q141.2 175.0 140.1 165.6Q131.6 169.8 132.7 179.2ZM147.0 171.2Q154.2 177.1 162.0 172.0Q154.8 166.1 147.0 171.2ZM147.0 171.2Q154.5 165.6 151.4 156.8Q144.0 162.4 147.0 171.2ZM159.5 160.4Q167.5 164.8 173.8 158.3Q165.8 153.9 159.5 160.4ZM159.5 160.4Q165.7 153.8 160.9 146.0Q154.7 152.7 159.5 160.4ZM169.5 147.5Q178.0 150.2 182.7 142.7Q174.2 139.9 169.5 147.5ZM169.5 147.5Q174.3 139.9 168.1 133.5Q163.3 141.1 169.5 147.5ZM176.8 132.7Q185.4 133.9 188.3 125.7Q179.7 124.5 176.8 132.7ZM176.8 132.7Q180.0 124.6 172.7 119.8Q169.5 127.9 176.8 132.7ZM181.0 116.8Q189.5 116.4 190.5 108.0Q182.0 108.4 181.0 116.8ZM181.0 116.8Q182.6 108.5 174.7 105.5Q173.0 113.8 181.0 116.8ZM181.9 100.4Q190.0 98.5 189.2 90.2Q181.1 92.1 181.9 100.4ZM181.9 100.4Q182.0 92.1 173.8 90.9Q173.7 99.2 181.9 100.4ZM179.6 84.2Q187.0 80.9 184.4 73.2Q177.0 76.4 179.6 84.2ZM179.6 84.2Q178.2 76.1 170.1 76.8Q171.5 84.8 179.6 84.2ZM174.0 68.7Q180.6 64.3 176.5 57.5Q169.9 61.9 174.0 68.7ZM174.0 68.7Q171.3 61.2 163.7 63.6Q166.4 71.1 174.0 68.7ZM165.5 54.7Q171.1 49.2 165.7 43.7Q160.1 49.1 165.5 54.7ZM165.5 54.7Q161.6 47.9 154.9 51.8Q158.8 58.5 165.5 54.7ZM165.5 54.7Q165.5 47.2 158.3 45.1Q158.3 52.6 165.5 54.7Z" fill="url(#cover-gold)" stroke-width=".5"/><path d="M58 106 H142" stroke-width="3.5"/>
+<path d="M63 106 V132 Q63 150 82 150 H118 Q137 150 137 132 V106"/>
+<path d="M63 118 H137 M63 124 H137" stroke-width="1" opacity=".8"/>
+<path d="M63 108 Q50 106 50 113 Q50 120 63 119"/>
+<path d="M137 108 Q150 106 150 113 Q150 120 137 119"/>
+<path d="M68 102 Q68 84 100 84 Q132 84 132 102 Z"/>
+<circle cx="100" cy="79" r="4.5"/>
+<path d="M86 70 q-5 -6 0 -12 q5 -6 0 -12" stroke-width="2"/>
+<path d="M100 66 q-5 -6 0 -12 q5 -6 0 -12" stroke-width="2"/>
+<path d="M114 70 q-5 -6 0 -12 q5 -6 0 -12" stroke-width="2"/>
+<path d="M100 186 q-12 -10 -20 -2 q8 6 20 2 q12 4 20 -2 q-8 -8 -20 2 M100 186 l-9 12 M100 186 l9 12" stroke-width="2"/></g></svg>`;
 
 function umschlag() {
-  const c = coverRezept();
   const ecken = ["lo", "ro", "lu", "ru"].map((e) => `<span class="cover-ecke ${e}" aria-hidden="true">❦</span>`).join("");
   return `<div class="cover-rahmen">${ecken}
     <p class="cover-kopf gold">Aus unserer Küche</p>
     <h1 class="gold"><small>Unser</small>Familien&shy;kochbuch</h1>
     <div class="cover-zier" aria-hidden="true">❦</div>
-    <div class="cover-bild">${c ? `<img ${fotoAttr(c)} alt="${esc(c.titel)}">` : `<span class="leer">🍲</span>`}</div>
+    ${COVER_WAPPEN}
     <p class="cover-unter">${rezepte.length} ${rezepte.length === 1 ? "Rezept" : "Rezepte"} &amp; ${klassiker.length} Klassiker</p>
     <div class="cover-knoepfe">
       <button class="wisch-start" data-wischen>🍽️ Was essen wir?</button>
@@ -536,9 +540,7 @@ async function fotosLaden(token) {
   const key = await inhaltHolen(token).catch(() => null);
   let speicher = null;
   try { speicher = await caches.open("kochbuch-fotos"); } catch {}
-  // Das Umschlagfoto zuerst laden, damit die erste Seite schnell fertig ist
-  const c = coverRezept();
-  for (const r of c ? [c, ...alleEintraege().filter((x) => x !== c)] : alleEintraege()) {
+  for (const r of alleEintraege()) {
     if (r._vorschau || !(r.bild || "").startsWith("rezepte/bilder/")) continue;
     try {
       const schluesselUrl = `https://kochbuch.foto/${r.bild}`;
