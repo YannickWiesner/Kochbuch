@@ -38,13 +38,28 @@ const hatFoto = (r) => !!(fotoUrl(r) || (r.bild || "").startsWith("rezepte/bilde
 const anzahlSeiten = () => rezepte.length + ERSTE;
 
 // ---------- Seiten erzeugen ----------
+// Foto auf dem Umschlag: jeden Tag ein anderes Gericht mit Foto
+function coverRezept() {
+  const mitFoto = alleEintraege().filter(hatFoto);
+  if (!mitFoto.length) return null;
+  const tag = Math.floor(Date.now() / 864e5);
+  return mitFoto[tag % mitFoto.length];
+}
+
 function umschlag() {
-  return `<div class="deko">🍲</div>
-    <h1>Unser Familien-Kochbuch</h1>
-    <p>${rezepte.length} ${rezepte.length === 1 ? "Rezept" : "Rezepte"} aus unserer Familie</p>
-    <button class="wisch-start" data-wischen>🍽️ Was essen wir?</button>
-    <button class="wisch-start zweit" data-seite="2">⭐ Klassiker</button>
-    <p class="hinweis">Zum Blättern nach links wischen ›</p>`;
+  const c = coverRezept();
+  const ecken = ["lo", "ro", "lu", "ru"].map((e) => `<span class="cover-ecke ${e}" aria-hidden="true">❦</span>`).join("");
+  return `<div class="cover-rahmen">${ecken}
+    <p class="cover-kopf gold">Aus unserer Küche</p>
+    <h1 class="gold"><small>Unser</small>Familien&shy;kochbuch</h1>
+    <div class="cover-zier" aria-hidden="true">❦</div>
+    <div class="cover-bild">${c ? `<img ${fotoAttr(c)} alt="${esc(c.titel)}">` : `<span class="leer">🍲</span>`}</div>
+    <p class="cover-unter">${rezepte.length} ${rezepte.length === 1 ? "Rezept" : "Rezepte"} &amp; ${klassiker.length} Klassiker</p>
+    <div class="cover-knoepfe">
+      <button class="wisch-start" data-wischen>🍽️ Was essen wir?</button>
+      <button class="wisch-start zweit" data-seite="2">⭐ Klassiker</button>
+    </div>
+  </div>`;
 }
 
 function inhalt() {
@@ -521,7 +536,9 @@ async function fotosLaden(token) {
   const key = await inhaltHolen(token).catch(() => null);
   let speicher = null;
   try { speicher = await caches.open("kochbuch-fotos"); } catch {}
-  for (const r of alleEintraege()) {
+  // Das Umschlagfoto zuerst laden, damit die erste Seite schnell fertig ist
+  const c = coverRezept();
+  for (const r of c ? [c, ...alleEintraege().filter((x) => x !== c)] : alleEintraege()) {
     if (r._vorschau || !(r.bild || "").startsWith("rezepte/bilder/")) continue;
     try {
       const schluesselUrl = `https://kochbuch.foto/${r.bild}`;

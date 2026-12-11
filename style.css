@@ -60,11 +60,6 @@ h2 { font-size: 1.7rem; }
 h3 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; color: var(--akzent); margin: 1.6em 0 .6em; border-bottom: 1px solid #e0d2b8; padding-bottom: .3em; }
 p, li { font-size: 1.05rem; line-height: 1.55; }
 
-.cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  background: linear-gradient(135deg, #8a4a33, #5e2e1f); color: #f6e7cf; }
-.cover h1 { color: #f6e7cf; font-size: 2.6rem; }
-.cover .deko { font-size: 4rem; margin-bottom: .2em; }
-.cover .hinweis { margin-top: 2.5em; opacity: .8; font-size: .95rem; }
 
 .meta { color: #8a7563; font-style: italic; margin: 0 0 1em; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: .4em 0 1em; }
@@ -104,7 +99,7 @@ ol.schritte li::before { content: counter(s); position: absolute; left: 0; top: 
 }
 #leiste #zurueck, #leiste #weiter { font-size: 1.7rem; padding: 0; }
 #leiste button:disabled { opacity: .3; }
-#leiste #neu-knopf { background: #e9b949; color: #3b2a20; font-weight: 600; }
+#leiste #neu-knopf { white-space: nowrap; background: #e9b949; color: #3b2a20; font-weight: 600; }
 #seitenzahl { color: #f3e3cc; min-width: 52px; text-align: center; font-size: .9rem; }
 
 /* ---------- Formular ---------- */
@@ -220,3 +215,47 @@ body.gesperrt #buch, body.gesperrt #leiste { display: none; }
 #sperre-form input { width: 100%; box-sizing: border-box; margin-top: 1em; padding: 12px; font-size: 16px; border: 0; border-radius: 10px; }
 #sperre-form button { margin-top: 1em; padding: 12px 26px; border: 0; border-radius: 99px; font-size: 1.05rem; cursor: pointer; background: #f6e7cf; color: #5e2e1f; }
 #s-meldung { min-height: 1.4em; font-family: system-ui, sans-serif; font-weight: 600; }
+
+/* ======================================================================
+   Umschlag im Stil eines alten Kochbuchs aus Omas Schrank:
+   flaschengrüner Leineneinband, Goldprägung, Zierrahmen, eingeklebtes Foto.
+   Schrift: IM Fell English (frei, OFL), liegt in schrift/.
+   ====================================================================== */
+@font-face { font-family: "Fell"; font-style: normal; font-display: swap; src: url(schrift/fell.woff2) format("woff2"); }
+@font-face { font-family: "Fell"; font-style: italic; font-display: swap; src: url(schrift/fell-kursiv.woff2) format("woff2"); }
+@font-face { font-family: "Fell SC"; font-style: normal; font-display: swap; src: url(schrift/fell-kapitaelchen.woff2) format("woff2"); }
+:root {
+  --leinen: #2f4a3b;
+  --gold: #d9b45f;
+  --gold-folie: linear-gradient(175deg, #f6e2a4 0%, #d6ab50 38%, #a8792a 62%, #ecca78 100%);
+  --leinen-muster:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 38%, rgba(255,255,255,.08), rgba(0,0,0,.38));
+}
+.seite.cover { container-type: size; padding: 16px; display: flex; color: var(--gold); text-align: center; border-radius: 4px 12px 12px 4px;
+  background: var(--leinen-muster), var(--leinen);
+  box-shadow: 0 12px 32px rgba(0,0,0,.5), inset 12px 0 14px -6px rgba(0,0,0,.55), inset -2px 0 3px rgba(255,255,255,.08); }
+.cover-rahmen { position: relative; flex: 1; min-height: min-content; display: flex; flex-direction: column; align-items: center;
+  padding: 26px 14px 38px; border: 2px solid rgba(217,180,95,.85); outline: 1px solid rgba(217,180,95,.55); outline-offset: -8px; }
+.cover-ecke { position: absolute; width: 22px; height: 22px; color: var(--gold); font: 1.25rem/22px serif; }
+.cover-ecke.lo { top: 12px; left: 12px; } .cover-ecke.ro { top: 12px; right: 12px; transform: scaleX(-1); }
+.cover-ecke.lu { bottom: 12px; left: 12px; transform: scaleY(-1); } .cover-ecke.ru { bottom: 12px; right: 12px; transform: scale(-1); }
+.gold { background: var(--gold-folie); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
+.cover-kopf { font: .92rem "Fell SC", Georgia, serif; letter-spacing: .2em; margin: 4px 0 0; }
+.cover h1 { font: clamp(2rem, min(10.5vw, 6.2vh), 3.3rem)/1 "Fell", Georgia, serif; margin: .2em 0 .05em; color: transparent; }
+.cover h1 small { display: block; font: italic .52em "Fell", Georgia, serif; margin-bottom: .12em; }
+.cover-zier { display: flex; align-items: center; gap: 10px; width: 70%; max-width: 220px; margin: .3em auto .7em; color: var(--gold); font-size: 1.1rem; line-height: 1; }
+.cover-zier::before, .cover-zier::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .7; }
+.cover-bild { height: clamp(84px, 100cqh - 390px, 260px); aspect-ratio: 4 / 5; flex: none; border-radius: 50%; padding: 5px; margin: 0 0 10px;
+  background: var(--gold-folie); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+.cover-bild img, .cover-bild .leer { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  border: 4px solid #f6eedb; background: #e9dbb9; }
+.cover-bild img { filter: sepia(.15); }
+.cover-bild .leer { display: flex; align-items: center; justify-content: center; font-size: 4.2rem; }
+.cover-unter { margin: 0 0 .9em; font: italic 1.1rem "Fell", Georgia, serif; color: #eadcb2; }
+.cover-knoepfe { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 270px; margin-top: auto; }
+.cover .wisch-start { margin: 0; width: 100%; height: 44px; padding: 0 16px; border-radius: 3px; font: 1.12rem "Fell SC", Georgia, serif; letter-spacing: .05em;
+  background: #f6eedb; color: #2e2622; border: 1px solid var(--gold); box-shadow: 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 3px #f6eedb, inset 0 0 0 4px rgba(154,47,36,.45); }
+.cover .wisch-start.zweit { background: transparent; color: var(--gold); box-shadow: none; }
