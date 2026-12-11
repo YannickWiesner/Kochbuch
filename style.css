@@ -6,6 +6,8 @@
   --leiste: 64px;
 }
 * { box-sizing: border-box; }
+/* Kein Zoom durch versehentliches Doppeltippen. Mit zwei Fingern vergrößern geht weiterhin. */
+* { touch-action: manipulation; }
 html, body { margin: 0; height: 100%; }
 body {
   background: #5b4636 radial-gradient(circle at 50% 30%, #6e5644, #3e2f25);
