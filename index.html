@@ -4,10 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#7a3e2b">
+  <meta name="robots" content="noindex, nofollow">
   <title>Unser Familien-Kochbuch</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="gesperrt">
+  <!-- Ohne Familienpasswort (oder QR-Code) sieht man nur das hier -->
+  <div id="sperre" hidden>
+    <form id="sperre-form">
+      <div class="deko">🔒</div>
+      <h1>Unser Familien-Kochbuch</h1>
+      <p>Nur für die Familie. Bitte Familienpasswort eingeben oder den QR-Code scannen.</p>
+      <input id="s-passwort" type="password" autocomplete="current-password" placeholder="Familienpasswort" aria-label="Familienpasswort" required>
+      <button id="s-oeffnen" type="submit">Kochbuch öffnen</button>
+      <p id="s-meldung" role="status"></p>
+    </form>
+  </div>
+
   <main id="buch" aria-live="polite">
     <div id="seite-unten" class="seite"></div>
     <div id="seite-oben" class="seite"></div>

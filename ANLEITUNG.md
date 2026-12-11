@@ -2,9 +2,12 @@
 
 Das Kochbuch ist eine Website, die man auf dem Handy wie ein Buch durchblättert (wischen oder Pfeile).
 Über **＋ Rezept** kann jedes Familienmitglied mit dem Familienpasswort ein Rezept mit Foto, Zutaten und
-Zubereitung eintragen. Das Rezept wird **direkt im GitHub-Repo gespeichert** (als Datei in `rezepte/`,
-das Foto in `rezepte/bilder/`). GitHub baut die Website danach automatisch neu – nach ca. 1–2 Minuten sehen
-**alle** das neue Rezept.
+Zubereitung eintragen. Das Rezept wird **verschlüsselt direkt im GitHub-Repo gespeichert** (als Datei in `rezepte/`,
+das Foto in `rezepte/bilder/`). Alle anderen sehen es, sobald sie das Kochbuch neu öffnen.
+
+**Ohne Familienpasswort oder QR-Code kommt niemand ins Kochbuch.** Die Website zeigt dann nur einen Anmeldebildschirm.
+Rezepte und Fotos liegen nicht auf der Website selbst, sondern werden erst nach dem Anmelden aus dem Repo geholt
+und auf dem Handy entschlüsselt. Auch wer sich das Repo auf github.com ansieht, sieht nur verschlüsselte Daten.
 
 ## Was ist was?
 
@@ -15,8 +18,10 @@ das Foto in `rezepte/bilder/`). GitHub baut die Website danach automatisch neu �
 | `wischen.js` | „Was essen wir?" – Gerichte wischen |
 | `krypto.js` | AES-Verschlüsselung für das Familienpasswort |
 | `schluessel.html` | Werkzeug, um den GitHub-Schlüssel mit dem Familienpasswort zu verschlüsseln |
-| `rezepte/*.json` | Die Rezepte (eine Datei pro Rezept) |
-| `scripts/verzeichnis-bauen.js` | Sammelt alle Rezepte für die Website |
+| `verschluesseln.html` | Einmalig: alle vorhandenen Rezepte und Fotos verschlüsseln |
+| `inhalt-schluessel.json` | Der (selbst verschlüsselte) Schlüssel für Rezepte und Fotos – nicht löschen! |
+| `rezepte/*.json` | Die Rezepte, verschlüsselt (eine Datei pro Rezept) |
+| `rezepte/bilder/*.jpg.enc` | Die Fotos, verschlüsselt |
 | `.github/workflows/website.yml` | Baut und veröffentlicht die Website automatisch |
 
 ---
@@ -79,9 +84,12 @@ Namen und Dauer kann man in `config.js` ändern (`personen`, `rundeStunden`).
   Alles lässt sich über die Versionsgeschichte von GitHub wiederherstellen.
 - Wenn das Passwort weitergegeben wurde oder der Schlüssel abläuft: neuen Token erstellen (Schritt 3), alten unter
   [github.com/settings/personal-access-tokens](https://github.com/settings/personal-access-tokens) löschen, Schritt 4 wiederholen.
-- Rezepte und Fotos sind öffentlich sichtbar (jeder mit dem Link kann sie sehen).
+- Rezepte und Fotos sind verschlüsselt (AES-256). Ohne Familienpasswort oder QR-Code sieht man weder auf der Website
+  noch im Repo etwas davon.
+- **Wichtig:** Der GitHub-Token wird jetzt auch zum **Lesen** gebraucht. Läuft er ab, öffnet sich das Kochbuch nicht mehr.
+  Dann neuen Token erstellen und `schluessel.html` mit dem Familienpasswort ausfüllen – QR-Codes gelten weiter, solange das Passwort gleich bleibt.
 
 ## Rezept ändern oder löschen
 Ganz unten auf jeder Rezeptseite gibt es **✏️ Bearbeiten** (Text ändern, Foto hinzufügen oder austauschen)
-und **🗑️ Löschen**. Beides braucht das Familienpasswort. Nach 1–2 Minuten sehen es alle.
+und **🗑️ Löschen**. Beides braucht das Familienpasswort. Alle anderen sehen es beim nächsten Öffnen.
 Gelöschtes lässt sich über die Versionsgeschichte im GitHub-Repo wiederherstellen.
