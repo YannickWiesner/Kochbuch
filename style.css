@@ -171,7 +171,15 @@ body.wischen-offen #leiste { display: none; }
 .w-knoepfe button { border: 0; cursor: pointer; border-radius: 50%; width: 64px; height: 64px; font-size: 1.8rem; background: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 .w-nein { color: #ff5a5f; }
 .w-ja { color: #e0245e; }
-.w-knoepfe .w-ergebnis-knopf { width: auto; height: 44px; border-radius: 99px; padding: 0 16px; font-size: .95rem; background: rgba(255,255,255,.18); color: #fff; box-shadow: none; }
+.w-knoepfe .w-super { width: 52px; height: 52px; font-size: 1.5rem; background: #2f6fd6; }
+.w-stempel.super { left: 50%; top: auto; bottom: 120px; transform: translateX(-50%); color: #5aa2ff; white-space: nowrap; }
+.w-unter-knoepfe { text-align: center; font-size: .85rem; opacity: .85; margin: 10px 0 0; }
+.w-ergebnis-knopf { margin-left: 4px; height: 34px; border-radius: 99px; padding: 0 14px; border: 0; font-size: .9rem; background: rgba(255,255,255,.18); color: #fff; cursor: pointer; }
+.w-supers { margin-left: auto; display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.w-abzeichen { position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: #fff; font: 800 .8rem system-ui, sans-serif; letter-spacing: -.02em; border: 2px solid #e9b949; box-shadow: 0 0 0 2px #fff, 0 0 10px 2px rgba(233,185,73,.9); }
+.w-treffer a.mit-super { outline: 3px solid #e9b949; box-shadow: 0 0 14px rgba(233,185,73,.6); }
+.w-abzeichen i { position: absolute; top: -9px; right: -9px; font-style: normal; font-size: 1rem; text-shadow: 0 0 3px #fff; }
 
 .w-ergebnis { max-width: 460px; width: 100%; margin: 0 auto; }
 .w-ergebnis h3 { color: #e9b949; font-size: .85rem; text-transform: uppercase; letter-spacing: .1em; margin: 1.6em 0 .5em; }
@@ -186,6 +194,11 @@ body.wischen-offen #leiste { display: none; }
 .w-unten { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .w-unten button { height: 48px; border-radius: 99px; border: 0; font-size: 1rem; font-weight: 600; cursor: pointer; background: #e9b949; color: #3b2a20; }
 .w-unten .w-zweit { background: rgba(255,255,255,.14); color: #fff; }
+.w-dabei { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 6px; }
+.w-dabei-knopf { min-height: 48px; padding: 0 18px; border-radius: 99px; font-size: 1.05rem; font-weight: 600; cursor: pointer;
+  border: 2px dashed rgba(255,255,255,.35); background: transparent; color: rgba(255,255,255,.6); }
+.w-dabei-knopf.an { border: 2px solid #f6e7cf; background: #f6e7cf; color: #3b2a20; }
+.w-mitte .w-klein { margin: .4em 0 1em; }
 
 .rezept-aktionen { display: flex; gap: 10px; justify-content: center; margin-top: 2.2em; }
 .rezept-aktionen button { border: 1px solid #d8c7a8; background: #fff; color: var(--tinte); border-radius: 99px;
