@@ -236,6 +236,7 @@ async function wFertig() {
         const sup = superVon(r);
         return `<li><a href="#" data-zu="${esc(r.id)}" class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}</a></li>`;
       }).join("")}</ul>
+      ${treffer.some((r) => !r.klassiker) ? `<button id="w-einkauf" class="w-einkauf">🛒 Einkaufsliste aus den Treffern</button>` : ""}
       <h3>Wer isst mit?</h3>
       ${wAuswahl(personen)}
       <p class="w-klein">Antippen, um jemanden dazu- oder rauszunehmen. Stimmen gehen dabei nicht verloren.</p>
@@ -243,7 +244,6 @@ async function wFertig() {
       <ul class="w-status">${status}</ul>
       <p class="w-klein">Diese Runde läuft bis ${bis.toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr. Danach verfallen alle Stimmen automatisch und es beginnt eine neue Runde.</p>
       <div class="w-unten">
-        ${treffer.some((r) => !r.klassiker) ? `<button id="w-einkauf">🛒 Einkaufsliste aus den Treffern</button>` : ""}
         ${wStapel.length ? `<button id="w-weiter">Weiter wischen</button>` : ""}
         <button id="w-neu" class="w-zweit">Neue Runde starten</button>
       </div>

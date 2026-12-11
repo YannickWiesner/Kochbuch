@@ -97,3 +97,7 @@ Namen und Dauer kann man in `config.js` ändern (`personen`, `rundeStunden`).
 Ganz unten auf jeder Rezeptseite gibt es **✏️ Bearbeiten** (Text ändern, Foto hinzufügen oder austauschen)
 und **🗑️ Löschen**. Beides braucht das Familienpasswort. Alle anderen sehen es beim nächsten Öffnen.
 Gelöschtes lässt sich über die Versionsgeschichte im GitHub-Repo wiederherstellen.
+
+## Personenzahl und Einkaufsliste
+- Alle Rezepte sind für 4 Personen. Auf jeder Rezeptseite kann man mit − / ＋ die Personenzahl ändern, die Mengen werden umgerechnet.
+- Im Wisch-Ergebnis „🛒 Einkaufsliste aus den Treffern“ antippen (oder im Inhalt „🛒 Einkaufsliste“): Gerichte und Personenzahl wählen, dann werden alle Zutaten zusammengezählt. Abhaken und Teilen (z. B. per WhatsApp) geht direkt in der Liste.
