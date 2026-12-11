@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>Kochbuch – Schlüssel verschlüsseln</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 640px; margin: 30px auto; padding: 0 16px; color: #3b2a20; background: #fbf6ec; }
@@ -60,6 +61,24 @@
           body: JSON.stringify({ message: "Familienpasswort eingerichtet", content: b64utf8(neu), sha: j.sha, branch: KOCHBUCH.branch }) });
         if (put.status === 403) throw new Error("Der Token darf nicht schreiben. Bei „Contents“ muss „Read and write“ stehen.");
         if (!put.ok) throw new Error(`GitHub-Fehler ${put.status}`);
+
+        // Schlüssel für die verschlüsselten Rezepte an neuen Token / neues Passwort anpassen
+        const iUrl = `https://api.github.com/repos/${KOCHBUCH.repo}/contents/${INHALT_DATEI}`;
+        const iAlt = await fetch(`${iUrl}?ref=${KOCHBUCH.branch}`, { headers: kopf, cache: "no-store" });
+        if (iAlt.ok) {
+          status("Passe den Rezept-Schlüssel an …");
+          const ij = await iAlt.json();
+          const paketAlt = JSON.parse(new TextDecoder().decode(unb64(ij.content.replace(/\s/g, ""))));
+          let rohKey = null;
+          try { rohKey = unb64(await entschluesseln(paketAlt.perPasswort, pw)); } catch {}
+          if (!rohKey && localStorage.getItem("kochbuch-inhalt")) rohKey = unb64(localStorage.getItem("kochbuch-inhalt"));
+          if (!rohKey) throw new Error("Neues Passwort gespeichert, aber der Rezept-Schlüssel konnte nicht übernommen werden. Bitte einmal mit dem ALTEN Familienpasswort hier wiederholen oder diese Seite auf einem Gerät öffnen, auf dem das Kochbuch angemeldet ist.");
+          const paketNeu = { ...paketAlt, perPasswort: await verschluesseln(b64gross(rohKey), pw), perToken: b64gross(await packen(await tokenSchluessel(token), rohKey)) };
+          const iPut = await fetch(iUrl, { method: "PUT", headers: kopf,
+            body: JSON.stringify({ message: "Rezept-Schlüssel angepasst", content: b64utf8(JSON.stringify(paketNeu, null, 2) + "\n"), sha: ij.sha, branch: KOCHBUCH.branch }) });
+          if (!iPut.ok) throw new Error(`GitHub-Fehler ${iPut.status}`);
+          localStorage.setItem("kochbuch-inhalt", b64gross(rohKey));
+        }
         document.getElementById("token").value = "";
         status("✅ Fertig! In 1–2 Minuten können alle mit dem Familienpasswort Rezepte eintragen. Tipp: Unter qr.html kannst du einen QR-Code für die Familie erstellen.", true);
       } catch (e) {

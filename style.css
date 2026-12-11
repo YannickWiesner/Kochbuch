@@ -208,3 +208,15 @@ ul.zutaten li.unterkopf { list-style: none; margin: 1em 0 .3em -1.1em; font-weig
 .kl-karte small { padding: 0 10px; color: #8a7563; font-style: italic; }
 .kl-knoepfe { display: flex; gap: 4px; padding: 6px 8px 8px; margin-top: auto; justify-content: flex-end; }
 .kl-knoepfe button { border: 0; background: #f3ead9; border-radius: 99px; width: 34px; height: 34px; cursor: pointer; font-size: .95rem; }
+
+/* ---------- Sperre (Anmelden) ---------- */
+body.gesperrt #buch, body.gesperrt #leiste { display: none; }
+#sperre { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; }
+#sperre[hidden] { display: none; }
+#sperre-form { width: 100%; max-width: 380px; text-align: center; color: #f6e7cf; background: linear-gradient(135deg, #8a4a33, #5e2e1f);
+  border-radius: 14px; padding: 32px 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+#sperre-form .deko { font-size: 3.4rem; }
+#sperre-form h1 { color: #f6e7cf; font-size: 2rem; }
+#sperre-form input { width: 100%; box-sizing: border-box; margin-top: 1em; padding: 12px; font-size: 16px; border: 0; border-radius: 10px; }
+#sperre-form button { margin-top: 1em; padding: 12px 26px; border: 0; border-radius: 99px; font-size: 1.05rem; cursor: pointer; background: #f6e7cf; color: #5e2e1f; }
+#s-meldung { min-height: 1.4em; font-family: system-ui, sans-serif; font-weight: 600; }

@@ -28,7 +28,13 @@ let blaettert = false;
 let suchtext = "";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const sichereUrl = (u) => (/^(https:\/\/|rezepte\/|data:image\/jpeg;base64,)/.test(u || "") ? u : "");
+const sichereUrl = (u) => (/^(https:\/\/|blob:|data:image\/jpeg;base64,)/.test(u || "") ? u : "");
+// Fotos liegen im geschützten Repo und werden erst nach dem Anmelden geladen.
+// Bis dahin steht ein durchsichtiger Platzhalter da, der danach ersetzt wird.
+const LEER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+const fotoUrl = (r) => sichereUrl(r._vorschau || r.bild);
+const fotoAttr = (r) => `src="${esc(fotoUrl(r) || LEER)}" data-bild="${esc(r.bild || "")}"`;
+const hatFoto = (r) => !!(fotoUrl(r) || (r.bild || "").startsWith("rezepte/bilder/"));
 const anzahlSeiten = () => rezepte.length + ERSTE;
 
 // ---------- Seiten erzeugen ----------
@@ -63,8 +69,7 @@ function inhalt() {
 function rezeptSeite(r, nr) {
   const chips = [r.kategorie, r.portionen && `${r.portionen} Portionen`, r.zeit && `⏱ ${r.zeit}`].filter(Boolean)
     .map((c) => `<span class="chip">${esc(c)}</span>`).join("");
-  const bild = sichereUrl(r._vorschau || r.bild);
-  return `${bild ? `<img class="foto" src="${esc(bild)}" alt="${esc(r.titel)}" loading="lazy">` : ""}
+  return `${hatFoto(r) ? `<img class="foto" ${fotoAttr(r)} alt="${esc(r.titel)}">` : ""}
     <h2>${esc(r.titel)}</h2>
     ${r.von ? `<p class="meta">von ${esc(r.von)}</p>` : ""}
     <div class="chips">${chips}</div>
@@ -82,9 +87,8 @@ function rezeptSeite(r, nr) {
 
 function klassikerSeite() {
   const karten = klassiker.map((k) => {
-    const b = sichereUrl(k._vorschau || k.bild);
     return `<li class="kl-karte">
-        ${b ? `<img src="${esc(b)}" alt="" loading="lazy">` : `<div class="kl-ohne">🍽️</div>`}
+        ${hatFoto(k) ? `<img ${fotoAttr(k)} alt="">` : `<div class="kl-ohne">🍽️</div>`}
         <strong>${esc(k.titel)}</strong>
         ${k.notizen ? `<small>${esc(k.notizen)}</small>` : ""}
         <span class="kl-knoepfe">
@@ -215,7 +219,7 @@ async function formularOeffnen(r = null, istKlassiker = false) {
   $("f-zutaten").required = $("f-zubereitung").required = !istKlassiker;
   $("f-klassiker-notiz").hidden = !istKlassiker;
   $("f-ueberschrift").textContent = istKlassiker ? (r ? "Klassiker bearbeiten" : "Neuer Klassiker") : (r ? "Rezept bearbeiten" : "Neues Rezept");
-  fotoZuruecksetzen(r ? sichereUrl(r._vorschau || r.bild) : "");
+  fotoZuruecksetzen(r ? fotoUrl(r) : "");
   if (r) {
     $("f-titel").value = r.titel || "";
     $("f-zutaten").value = (r.zutaten || []).join("\n");
@@ -243,6 +247,22 @@ async function tokenHolen(passwort, merken = true) {
   const token = await entschluesseln(KOCHBUCH.schluessel, passwort);   // wirft bei falschem Passwort
   if (merken) localStorage.setItem("kochbuch-token", token);
   return token;
+}
+
+// Inhalts-Schlüssel für Rezepte und Fotos (null, solange das Kochbuch noch nicht umgestellt ist)
+let inhaltKey = null;
+async function inhaltHolen(token) {
+  if (inhaltKey) return inhaltKey;
+  let roh = localStorage.getItem("kochbuch-inhalt");
+  if (!roh) {
+    const a = await ghHolen(token, INHALT_DATEI, true);
+    if (!a) return null;
+    const paket = await a.json();
+    roh = b64gross(await auspacken(await tokenSchluessel(token), unb64(paket.perToken)));
+    localStorage.setItem("kochbuch-inhalt", roh);
+  }
+  inhaltKey = await aesSchluessel(unb64(roh));
+  return inhaltKey;
 }
 
 const alleEintraege = () => [...rezepte, ...klassiker];
@@ -279,7 +299,7 @@ async function rezeptLoeschen(r) {
   seite = Math.min(seite, anzahlSeiten() - 1);
   fuellen(oben, seite);
   leisteAktualisieren();
-  setTimeout(() => alert("🗑️ Gelöscht. In 1–2 Minuten ist es für alle weg."), 100);
+  setTimeout(() => alert("🗑️ Gelöscht."), 100);
 }
 
 // Foto auswählen -> auf max. 1600 px verkleinern (spart Platz und Ladezeit)
@@ -376,7 +396,8 @@ form.onsubmit = async (e) => {
     const alt = bearbeitet;
     const id = alt ? alt.id : dateiname(titel);
     // Neues Foto bekommt einen neuen Dateinamen, damit Handys nicht das alte aus dem Zwischenspeicher zeigen
-    const fotoPfad = fotoDaten ? `rezepte/bilder/${id}-${Date.now().toString(36)}.jpg` : (alt ? alt.bild || "" : "");
+    const key = await inhaltHolen(token);
+    const fotoPfad = fotoDaten ? `rezepte/bilder/${id}-${Date.now().toString(36)}.jpg${key ? ".enc" : ""}` : (alt ? alt.bild || "" : "");
     const rezept = alsKlassiker ? {
       titel,
       klassiker: true,
@@ -403,17 +424,18 @@ form.onsubmit = async (e) => {
     // 3. Foto und Rezept ins GitHub-Repo speichern
     if (fotoDaten) {
       meldung("Foto wird hochgeladen …");
-      await dateiHochladen(token, fotoPfad, fotoDaten, `Foto für ${titel}`);
+      await dateiHochladen(token, fotoPfad, key ? b64gross(await packen(key, unb64(fotoDaten))) : fotoDaten, `Foto für ${titel}`);
     }
     meldung("Rezept wird gespeichert …");
-    await dateiHochladen(token, `rezepte/${id}.json`, zuBase64(JSON.stringify(rezept, null, 2) + "\n"),
+    const datei = key ? await rezeptVerpacken(key, rezept) : JSON.stringify(rezept, null, 2) + "\n";
+    await dateiHochladen(token, `rezepte/${id}.json`, zuBase64(datei),
       alt ? `Rezept bearbeitet: ${titel}` : `Neues Rezept: ${titel}`, !!alt);
     // Altes Foto aufräumen, wenn es ersetzt wurde
     if (alt && fotoDaten && (alt.bild || "").startsWith("rezepte/bilder/")) {
       await dateiLoeschen(token, alt.bild, `Altes Foto entfernt: ${titel}`).catch(() => {});
     }
 
-    // 4. Sofort im eigenen Buch zeigen (für alle anderen nach ca. 1–2 Minuten)
+    // 4. Sofort im Buch zeigen (alle anderen sehen es beim nächsten Öffnen)
     const neu = { id, ...rezept, _vorschau: fotoDaten ? `data:image/jpeg;base64,${fotoDaten}` : (alt && alt._vorschau) || "" };
     const liste = alsKlassiker ? klassiker : rezepte;
     if (alt) liste[liste.indexOf(alt)] = neu; else liste.push(neu);
@@ -423,12 +445,11 @@ form.onsubmit = async (e) => {
     fotoZuruecksetzen();
     dialog.close();
     if (neueSeite === seite) fuellen(oben, seite); else gehe(neueSeite);
-    setTimeout(() => alert("✅ Gespeichert! In 1–2 Minuten sehen es alle im Kochbuch."), 700);
+    setTimeout(() => alert("✅ Gespeichert! Alle anderen sehen es, sobald sie das Kochbuch neu öffnen."), 700);
   } catch (err) {
     if (err.message === "schluessel") {
-      localStorage.removeItem("kochbuch-token");
-      $("anmeldung").hidden = false;
-      meldung("Der GitHub-Schlüssel ist abgelaufen oder ungültig. Bitte beim Kochbuch-Besitzer melden.", true);
+      dialog.close();
+      sperren("Der Zugang ist abgelaufen oder ungültig. Bitte beim Kochbuch-Besitzer melden.");
     } else {
       meldung(`Speichern hat nicht geklappt: ${err.message}. Bitte Internetverbindung prüfen und nochmal versuchen.`, true);
     }
@@ -440,29 +461,140 @@ form.onsubmit = async (e) => {
 // ---------- Anmelden per QR-Code (#pw=...) ----------
 // Das Passwort steht nur im Teil nach "#", der nie an einen Server geschickt wird.
 // Es wird sofort aus der Adresse entfernt; gespeichert wird nur der entschlüsselte Schlüssel auf diesem Gerät.
+let qrFehler = "";
 async function qrAnmeldung() {
   const m = location.hash.match(/(?:^#|&)pw=([^&]*)/);
   if (!m) return;
   history.replaceState(null, "", location.pathname);
   if (!KOCHBUCH.schluessel) return;
-  seitenzahl.textContent = "Anmelden …";
   try {
     localStorage.setItem("kochbuch-token", await entschluesseln(KOCHBUCH.schluessel, decodeURIComponent(m[1])));
-    setTimeout(() => alert("✅ Angemeldet! Du kannst jetzt Rezepte eintragen und mitwischen."), 300);
   } catch {
-    setTimeout(() => alert("Der QR-Code passt nicht (mehr). Bitte beim Kochbuch-Besitzer einen neuen holen."), 300);
+    qrFehler = "Der QR-Code passt nicht (mehr). Bitte beim Kochbuch-Besitzer einen neuen holen.";
   }
+}
+
+// ======================================================================
+//  Rezepte laden – nur mit Familienpasswort
+//  Rezepte und Fotos liegen NICHT auf der öffentlichen Website, sondern im
+//  geschützten Repo. Gelesen werden sie mit dem Schlüssel, den man nur mit
+//  dem Familienpasswort (oder dem QR-Code) bekommt.
+// ======================================================================
+async function ghHolen(token, pfad, roh = false) {
+  const a = await fetch(`${ghUrl(pfad)}?ref=${KOCHBUCH.branch}`, {
+    headers: { ...ghKopf(token), ...(roh ? { Accept: "application/vnd.github.raw+json" } : {}) },
+    cache: "no-store",
+  });
+  if (a.status === 401 || a.status === 403) throw new Error("schluessel");
+  if (a.status === 404) return null;
+  if (!a.ok) throw new Error(`GitHub antwortet mit Fehler ${a.status}`);
+  return a;
+}
+
+// Rezepte werden auf dem Gerät zwischengespeichert und nur neu geholt, wenn sie sich geändert haben
+async function rezepteLaden(token) {
+  const key = await inhaltHolen(token);
+  const liste = await ghHolen(token, "rezepte");
+  if (!liste) return [];
+  const dateien = (await liste.json()).filter((d) => d.type === "file" && d.name.endsWith(".json") && d.name !== "index.json");
+  let ablage = {};
+  try { ablage = JSON.parse(localStorage.getItem("kochbuch-rezepte") || "{}"); } catch {}
+  const neueAblage = {};
+  const alle = await Promise.all(dateien.map(async (d) => {
+    const id = d.name.replace(/\.json$/, "");
+    let daten = ablage[id] && ablage[id].sha === d.sha ? ablage[id].daten : null;
+    if (!daten) {
+      try { daten = await rezeptAuspacken(key, await (await ghHolen(token, d.path, true)).json()); } catch (e) {
+        if (e.message === "schluessel") throw e;
+        return null;   // kaputte Datei überspringen
+      }
+    }
+    neueAblage[id] = { sha: d.sha, daten };
+    return { id, ...daten };
+  }));
+  try { localStorage.setItem("kochbuch-rezepte", JSON.stringify(neueAblage)); } catch {}
+  return alle.filter((r) => r && r.titel);
+}
+
+// Fotos nacheinander laden (auch im Gerätespeicher, Fotos bekommen bei Änderung einen neuen Namen)
+async function fotosLaden(token) {
+  const key = await inhaltHolen(token).catch(() => null);
+  let speicher = null;
+  try { speicher = await caches.open("kochbuch-fotos"); } catch {}
+  for (const r of alleEintraege()) {
+    if (r._vorschau || !(r.bild || "").startsWith("rezepte/bilder/")) continue;
+    try {
+      const schluesselUrl = `https://kochbuch.foto/${r.bild}`;
+      let antwort = speicher && (await speicher.match(schluesselUrl));
+      if (!antwort) {
+        antwort = await ghHolen(token, r.bild, true);
+        if (!antwort) continue;
+        if (speicher) await speicher.put(schluesselUrl, antwort.clone()).catch(() => {});
+      }
+      const bytes = await antwort.arrayBuffer();
+      const bild = r.bild.endsWith(".enc") ? await auspacken(key, bytes) : bytes;
+      r._vorschau = URL.createObjectURL(new Blob([bild], { type: "image/jpeg" }));
+      document.querySelectorAll("img[data-bild]").forEach((img) => {
+        if (img.dataset.bild === r.bild) img.src = r._vorschau;
+      });
+    } catch (e) {
+      if (e.message === "schluessel") return;
+    }
+  }
+}
+
+// ---------- Sperre: ohne Passwort sieht man nichts ----------
+function sperren(text = "") {
+  localStorage.removeItem("kochbuch-token");
+  localStorage.removeItem("kochbuch-rezepte");
+  localStorage.removeItem("kochbuch-inhalt");
+  inhaltKey = null;
+  caches.delete("kochbuch-fotos").catch(() => {});
+  rezepte = []; klassiker = [];
+  oben.innerHTML = unten.innerHTML = "";
+  document.body.classList.add("gesperrt");
+  $("sperre").hidden = false;
+  $("s-meldung").textContent = text;
+  $("s-passwort").value = "";
+}
+
+$("sperre-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const knopf = $("s-oeffnen");
+  knopf.disabled = true;
+  $("s-meldung").textContent = "Passwort wird geprüft …";
+  try {
+    localStorage.setItem("kochbuch-token", await entschluesseln(KOCHBUCH.schluessel, $("s-passwort").value));
+  } catch {
+    $("s-meldung").textContent = "Das Passwort stimmt nicht.";
+    knopf.disabled = false;
+    return;
+  }
+  knopf.disabled = false;
+  $("s-passwort").value = "";
+  oeffnen();
+};
+
+async function oeffnen() {
+  const token = gemerkterToken();
+  if (!token || !KOCHBUCH.schluessel) return sperren(qrFehler);
+  $("sperre").hidden = true;
+  document.body.classList.remove("gesperrt");
+  seitenzahl.textContent = "Lade …";
+  try {
+    aufteilen(await rezepteLaden(token));
+  } catch (e) {
+    if (e.message === "schluessel") return sperren("Der Zugang ist abgelaufen oder ungültig. Bitte beim Kochbuch-Besitzer melden.");
+    aufteilen([]);
+    setTimeout(() => alert("Die Rezepte konnten nicht geladen werden. Bitte Internetverbindung prüfen und neu laden."), 100);
+  }
+  const m = location.hash.match(/seite-(\d+)/);
+  seite = m ? Math.min(Number(m[1]), anzahlSeiten() - 1) : 0;
+  fuellen(oben, seite);
+  leisteAktualisieren();
+  fotosLaden(token);
 }
 
 // ---------- Start ----------
 const qrLaeuft = qrAnmeldung();
-fetch("rezepte/index.json", { cache: "no-cache" })
-  .then((r) => r.json())
-  .then((daten) => aufteilen(daten))
-  .catch(() => aufteilen([]))
-  .finally(() => {
-    const m = location.hash.match(/seite-(\d+)/);
-    seite = m ? Math.min(Number(m[1]), anzahlSeiten() - 1) : 0;
-    fuellen(oben, seite);
-    leisteAktualisieren();
-  });
+qrLaeuft.then(oeffnen);
