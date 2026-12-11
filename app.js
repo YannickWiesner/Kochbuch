@@ -76,20 +76,22 @@ function inhalt() {
     .join("");
   return `<h2>Inhalt</h2>
     <button class="wisch-start hell" data-wischen>🍽️ Was essen wir? – Gerichte wischen</button>
+    <button class="wisch-start hell zweit-hell" data-einkauf>🛒 Einkaufsliste</button>
     <a class="klassiker-link" href="#seite-2" data-seite="2"><span>⭐ Klassiker – ohne Rezept</span><span>2</span></a>
     <input class="suche" type="search" placeholder="Rezept oder Zutat suchen …" value="${esc(suchtext)}">
     <ul class="inhalt-liste">${zeilen || `<li><p>${rezepte.length ? "Nichts gefunden." : "Noch keine Rezepte. Tippe unten auf „＋ Rezept“ und trag das erste ein!"}</p></li>`}</ul>`;
 }
 
 function rezeptSeite(r, nr) {
-  const chips = [r.kategorie, r.portionen && `${r.portionen} Portionen`, r.zeit && `⏱ ${r.zeit}`].filter(Boolean)
+  const chips = [r.kategorie, r.zeit && `⏱ ${r.zeit}`].filter(Boolean)
     .map((c) => `<span class="chip">${esc(c)}</span>`).join("");
   return `${hatFoto(r) ? `<img class="foto" ${fotoAttr(r)} alt="${esc(r.titel)}">` : ""}
     <h2>${esc(r.titel)}</h2>
     ${r.von ? `<p class="meta">von ${esc(r.von)}</p>` : ""}
     <div class="chips">${chips}</div>
     <h3>Zutaten</h3>
-    <ul class="zutaten">${(r.zutaten || []).map((z) => /:$/.test(z.trim()) ? `<li class="unterkopf">${esc(z)}</li>` : `<li>${esc(z)}</li>`).join("")}</ul>
+    ${personenWahl(r)}
+    <ul class="zutaten">${zutatenListe(r)}</ul>
     <h3>Zubereitung</h3>
     <ol class="schritte">${(r.zubereitung || []).map((z) => `<li>${esc(z)}</li>`).join("")}</ol>
     ${r.notizen ? `<h3>Tipps</h3><p class="notiz">${esc(r.notizen)}</p>` : ""}
@@ -98,6 +100,28 @@ function rezeptSeite(r, nr) {
       <button data-loeschen="${esc(r.id)}">🗑️ Löschen</button>
     </div>
     <p class="seitenfuss">– ${nr} –</p>`;
+}
+
+// ---------- Personenzahl: Mengen werden umgerechnet (Rezepte sind für 4) ----------
+let personenZahl = Math.min(20, Math.max(1, Number(localStorage.getItem("kochbuch-personen")) || M_GRUND));
+function personenSetzen(n) {
+  personenZahl = Math.min(20, Math.max(1, n));
+  localStorage.setItem("kochbuch-personen", personenZahl);
+}
+const personenText = (n) => `${n} ${n === 1 ? "Person" : "Personen"}`;
+function personenWahl(r) {
+  const grund = mGrund(r);
+  return `<div class="personen-wahl">
+      <span>Für</span>
+      <button data-personen="-1" aria-label="Eine Person weniger" ${personenZahl <= 1 ? "disabled" : ""}>−</button>
+      <strong>${personenText(personenZahl)}</strong>
+      <button data-personen="1" aria-label="Eine Person mehr" ${personenZahl >= 20 ? "disabled" : ""}>＋</button>
+    </div>
+    ${personenZahl !== grund ? `<p class="umgerechnet">Mengen umgerechnet (Rezept ist für ${grund}).</p>` : ""}`;
+}
+function zutatenListe(r) {
+  const faktor = personenZahl / mGrund(r);
+  return (r.zutaten || []).map((z) => /:$/.test(z.trim()) ? `<li class="unterkopf">${esc(z)}</li>` : `<li>${esc(mUmrechnen(z, faktor))}</li>`).join("");
 }
 
 function klassikerSeite() {
@@ -181,6 +205,20 @@ oben.addEventListener("click", (e) => {
   if (bearb) { const r = alleEintraege().find((x) => x.id === bearb.dataset.bearbeiten); formularOeffnen(r, !!(r && r.klassiker)); return; }
   const loesch = e.target.closest("[data-loeschen]");
   if (loesch) { rezeptLoeschen(alleEintraege().find((x) => x.id === loesch.dataset.loeschen)); return; }
+  const plusMinus = e.target.closest("[data-personen]");
+  if (plusMinus) {
+    personenSetzen(personenZahl + Number(plusMinus.dataset.personen));
+    const r = rezepte[seite - ERSTE];
+    if (r) {
+      const wahl = oben.querySelector(".personen-wahl");
+      const hinweis = oben.querySelector(".umgerechnet");
+      if (hinweis) hinweis.remove();
+      wahl.outerHTML = personenWahl(r);
+      oben.querySelector("ul.zutaten").innerHTML = zutatenListe(r);
+    }
+    return;
+  }
+  if (e.target.closest("[data-einkauf]")) { einkaufOeffnen(); return; }
   const link = e.target.closest("[data-seite]");
   if (link) { e.preventDefault(); gehe(Number(link.dataset.seite)); }
 });

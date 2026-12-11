@@ -236,6 +236,7 @@ async function wFertig() {
         const sup = superVon(r);
         return `<li><a href="#" data-zu="${esc(r.id)}" class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}</a></li>`;
       }).join("")}</ul>
+      ${treffer.some((r) => !r.klassiker) ? `<button id="w-einkauf" class="w-einkauf">🛒 Einkaufsliste aus den Treffern</button>` : ""}
       <h3>Wer isst mit?</h3>
       ${wAuswahl(personen)}
       <p class="w-klein">Antippen, um jemanden dazu- oder rauszunehmen. Stimmen gehen dabei nicht verloren.</p>
@@ -254,6 +255,8 @@ async function wFertig() {
     document.getElementById("w-schliessen").click();
     gehe(nr);
   }));
+  const einkauf = document.getElementById("w-einkauf");
+  if (einkauf) einkauf.onclick = () => einkaufOeffnen(treffer.map((r) => r.id));
   const weiter = document.getElementById("w-weiter");
   if (weiter) weiter.onclick = () => wKarte();
   wAuswahlAktiv(personen, async (neu) => {
