@@ -230,41 +230,28 @@ body.gesperrt #buch, body.gesperrt #leiste { display: none; }
 #s-meldung { min-height: 1.4em; font-family: system-ui, sans-serif; font-weight: 600; }
 
 /* ======================================================================
-   Umschlag im Stil eines alten Kochbuchs aus Omas Schrank:
-   flaschengrüner Leineneinband, Goldprägung, Zierrahmen, eingeklebtes Foto.
-   Schrift: IM Fell English (frei, OFL), liegt in schrift/.
+   Umschlag: eigenes Coverbild (umschlag.jpg) wie ein Buch auf dem Tisch,
+   darunter große Knöpfe, die man gut findet und gut trifft.
    ====================================================================== */
-@font-face { font-family: "Fell"; font-style: normal; font-display: swap; src: url(schrift/fell.woff2) format("woff2"); }
-@font-face { font-family: "Fell"; font-style: italic; font-display: swap; src: url(schrift/fell-kursiv.woff2) format("woff2"); }
-@font-face { font-family: "Fell SC"; font-style: normal; font-display: swap; src: url(schrift/fell-kapitaelchen.woff2) format("woff2"); }
-:root {
-  --leinen: #2f4a3b;
-  --gold: #d9b45f;
-  --gold-folie: linear-gradient(175deg, #f6e2a4 0%, #d6ab50 38%, #a8792a 62%, #ecca78 100%);
-  --leinen-muster:
-    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
-    radial-gradient(120% 90% at 50% 38%, rgba(255,255,255,.08), rgba(0,0,0,.38));
-}
-.seite.cover { container-type: size; padding: 16px; display: flex; color: var(--gold); text-align: center; border-radius: 4px 12px 12px 4px;
-  background: var(--leinen-muster), var(--leinen);
-  box-shadow: 0 12px 32px rgba(0,0,0,.5), inset 12px 0 14px -6px rgba(0,0,0,.55), inset -2px 0 3px rgba(255,255,255,.08); }
-.cover-rahmen { position: relative; flex: 1; min-height: min-content; display: flex; flex-direction: column; align-items: center;
-  padding: 26px 14px 38px; border: 2px solid rgba(217,180,95,.85); outline: 1px solid rgba(217,180,95,.55); outline-offset: -8px; }
-.cover-ecke { position: absolute; width: 22px; height: 22px; color: var(--gold); font: 1.25rem/22px serif; }
-.cover-ecke.lo { top: 12px; left: 12px; } .cover-ecke.ro { top: 12px; right: 12px; transform: scaleX(-1); }
-.cover-ecke.lu { bottom: 12px; left: 12px; transform: scaleY(-1); } .cover-ecke.ru { bottom: 12px; right: 12px; transform: scale(-1); }
-.gold { background: var(--gold-folie); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
-.cover-kopf { font: .92rem "Fell SC", Georgia, serif; letter-spacing: .2em; margin: 4px 0 0; }
-.cover h1 { font: clamp(2rem, min(10.5vw, 6.2vh), 3.3rem)/1 "Fell", Georgia, serif; margin: .2em 0 .05em; color: transparent; }
-.cover h1 small { display: block; font: italic .52em "Fell", Georgia, serif; margin-bottom: .12em; }
-.cover-zier { display: flex; align-items: center; gap: 10px; width: 70%; max-width: 220px; margin: .3em auto .4em; color: var(--gold); font-size: 1.1rem; line-height: 1; }
-.cover-zier::before, .cover-zier::after { content: ""; flex: 1; border-top: 1px solid currentColor; opacity: .7; }
-.cover-emblem { display: block; flex: none; height: clamp(84px, 100cqh - 380px, 250px); aspect-ratio: 200 / 204; margin: auto 0 8px;
-  filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
-.cover-unter { margin: 0 0 .9em; font: italic 1.1rem "Fell", Georgia, serif; color: #eadcb2; }
-.cover-knoepfe { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 270px; margin-top: auto; }
-.cover .wisch-start { margin: 0; width: 100%; height: 44px; padding: 0 16px; border-radius: 3px; font: 1.12rem "Fell SC", Georgia, serif; letter-spacing: .05em;
-  background: #f6eedb; color: #2e2622; border: 1px solid var(--gold); box-shadow: 0 3px 8px rgba(0,0,0,.4), inset 0 0 0 3px #f6eedb, inset 0 0 0 4px rgba(154,47,36,.45); }
-.cover .wisch-start.zweit { background: transparent; color: var(--gold); box-shadow: none; }
+.seite.cover { padding: 0; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  /* gleicher Hintergrund wie der Tisch, damit das Bild wie ein Buch darauf liegt */
+  background: #5b4636 radial-gradient(circle at 50% 30%, #6e5644, #3e2f25) fixed; box-shadow: none; border-radius: 0; }
+.cover-foto { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; display: block;
+  filter: drop-shadow(0 12px 22px rgba(0,0,0,.55)); }
+.cover-knoepfe { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gross-knopf { min-height: 58px; padding: 6px 10px; border: 0; border-radius: 14px; cursor: pointer;
+  font: 700 1.15rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; color: #2b1d14; background: #fbf3e2;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+.gross-knopf.haupt { grid-column: 1 / -1; font-size: 1.3rem; background: #e9b949; }
+.gross-knopf:not(.haupt) { font-size: 1.05rem; white-space: nowrap; padding: 6px 4px; }
+.gross-knopf:active { transform: translateY(1px); }
+
+/* Leiste unten: größer und kontrastreicher, damit alle die Knöpfe finden */
+:root { --leiste: 74px; }
+#leiste { gap: 8px; }
+#leiste button, #leiste a { height: 54px; min-width: 54px; padding: 0 16px; font-size: 1.1rem; font-weight: 700;
+  background: #fbf3e2; color: #2b1d14; box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+#leiste #zurueck, #leiste #weiter { font-size: 2.2rem; line-height: 1; padding: 0 0 5px; }
+#leiste button:disabled { opacity: .35; box-shadow: none; }
+#seitenzahl { font-size: 1rem; font-weight: 600; min-width: 44px; }
+#seitenzahl:empty { display: none; }
