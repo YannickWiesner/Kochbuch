@@ -38,28 +38,14 @@ const hatFoto = (r) => !!(fotoUrl(r) || (r.bild || "").startsWith("rezepte/bilde
 const anzahlSeiten = () => rezepte.length + ERSTE;
 
 // ---------- Seiten erzeugen ----------
-// Foto auf dem Umschlag: jeden Tag ein anderes Gericht mit Foto
-function coverRezept() {
-  const mitFoto = alleEintraege().filter(hatFoto);
-  if (!mitFoto.length) return null;
-  const tag = Math.floor(Date.now() / 864e5);
-  return mitFoto[tag % mitFoto.length];
-}
-
+// Umschlag: Yannicks eigenes Coverbild, darunter große, klar beschriftete Knöpfe
 function umschlag() {
-  const c = coverRezept();
-  const ecken = ["lo", "ro", "lu", "ru"].map((e) => `<span class="cover-ecke ${e}" aria-hidden="true">❦</span>`).join("");
-  return `<div class="cover-rahmen">${ecken}
-    <p class="cover-kopf gold">Aus unserer Küche</p>
-    <h1 class="gold"><small>Unser</small>Familien&shy;kochbuch</h1>
-    <div class="cover-zier" aria-hidden="true">❦</div>
-    <div class="cover-bild">${c ? `<img ${fotoAttr(c)} alt="${esc(c.titel)}">` : `<span class="leer">🍲</span>`}</div>
-    <p class="cover-unter">${rezepte.length} ${rezepte.length === 1 ? "Rezept" : "Rezepte"} &amp; ${klassiker.length} Klassiker</p>
+  return `<img class="cover-foto" src="umschlag.jpg" alt="Halbwegs Vegetarisches Kochbuch von Yannick und Jana">
     <div class="cover-knoepfe">
-      <button class="wisch-start" data-wischen>🍽️ Was essen wir?</button>
-      <button class="wisch-start zweit" data-seite="2">⭐ Klassiker</button>
-    </div>
-  </div>`;
+      <button class="gross-knopf haupt" data-seite="1">📖 Rezepte ansehen</button>
+      <button class="gross-knopf" data-wischen>🍽️ Was essen wir?</button>
+      <button class="gross-knopf" data-seite="2">⭐ Klassiker</button>
+    </div>`;
 }
 
 function inhalt() {
@@ -574,9 +560,7 @@ async function fotosLaden(token) {
   const key = await inhaltHolen(token).catch(() => null);
   let speicher = null;
   try { speicher = await caches.open("kochbuch-fotos"); } catch {}
-  // Das Umschlagfoto zuerst laden, damit die erste Seite schnell fertig ist
-  const c = coverRezept();
-  for (const r of c ? [c, ...alleEintraege().filter((x) => x !== c)] : alleEintraege()) {
+  for (const r of alleEintraege()) {
     if (r._vorschau || !(r.bild || "").startsWith("rezepte/bilder/")) continue;
     try {
       const schluesselUrl = `https://kochbuch.foto/${r.bild}`;
