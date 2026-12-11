@@ -306,3 +306,14 @@ body.einkauf-offen #leiste { display: none; }
 #seitenzahl { font-size: 1rem; font-weight: 600; min-width: 44px; }
 #seitenzahl:empty { display: none; }
 .w-einkauf { width: 100%; height: 50px; margin-top: 4px; border: 0; border-radius: 99px; background: #e9b949; color: #3b2a20; font-size: 1rem; font-weight: 600; cursor: pointer; }
+/* Treffer zum Auswählen für die Einkaufsliste */
+.w-treffer li { position: relative; }
+.w-treffer li a { padding-right: 96px; border: 3px solid transparent; }
+.w-treffer li.gewaehlt a { border-color: #e9b949; background: #fff4d6; }
+.w-treffer strong small { display: block; font: .8rem system-ui, sans-serif; color: #8a7563; }
+.w-haken { position: absolute; right: 58px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%;
+  border: 2px solid #c9b48f; color: transparent; display: flex; align-items: center; justify-content: center; font: bold 1rem system-ui, sans-serif; }
+.w-treffer li.gewaehlt .w-haken { background: #4f8a3c; border-color: #4f8a3c; color: #fff; }
+.w-rezept { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 0;
+  background: rgba(59,42,32,.08); font-size: 1.1rem; cursor: pointer; }
+.w-einkauf:disabled { opacity: .5; }

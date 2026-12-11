@@ -19,6 +19,15 @@ function einkaufOeffnen(trefferIds = null) {
   else if (eGerichte().length) eListe();
   else eAuswahl([], eStand ? eStand.treffer || [] : []);
 }
+// Ausgewählte Treffer zur (vorhandenen) Einkaufsliste hinzufügen und die Liste zeigen
+function einkaufHinzufuegen(ids, treffer = []) {
+  const vorher = eGerichte().map((r) => r.id);
+  eStand = { ids: [...new Set([...vorher, ...ids])], treffer, haken: (eStand && eStand.haken) || {} };
+  eMerken();
+  eFenster.hidden = false;
+  document.body.classList.add("einkauf-offen");
+  eListe();
+}
 document.getElementById("e-schliessen").onclick = () => {
   eFenster.hidden = true;
   document.body.classList.remove("einkauf-offen");
@@ -106,6 +115,7 @@ function eListe() {
       <div class="e-fuss e-fuss-liste">
         <button id="e-teilen" class="e-haupt">📤 Liste teilen</button>
         <button id="e-aendern" class="e-zweit">✏️ Gerichte ändern</button>
+        <button id="e-leeren" class="e-zweit">🗑️ Liste leeren</button>
         ${Object.values(haken).some(Boolean) ? `<button id="e-zuruecksetzen" class="e-zweit">Alle Haken entfernen</button>` : ""}
       </div>
     </div>`;
@@ -116,6 +126,12 @@ function eListe() {
   }));
   ePersonenAktiv(eListe);
   document.getElementById("e-aendern").onclick = () => eAuswahl(eStand.ids, eStand.treffer || []);
+  document.getElementById("e-leeren").onclick = () => {
+    const treffer = eStand.treffer || [];
+    eStand = null;
+    localStorage.removeItem("kochbuch-einkauf");
+    eAuswahl([], treffer);
+  };
   const zurueck = document.getElementById("e-zuruecksetzen");
   if (zurueck) zurueck.onclick = () => { eStand.haken = {}; eMerken(); eListe(); };
   document.getElementById("e-teilen").onclick = async (e) => {
