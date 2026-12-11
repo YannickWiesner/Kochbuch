@@ -214,6 +214,7 @@ async function wFertig() {
       <ul class="w-status">${status}</ul>
       <p class="w-klein">Diese Runde läuft bis ${bis.toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" })} Uhr. Danach verfallen alle Stimmen automatisch und es beginnt eine neue Runde.</p>
       <div class="w-unten">
+        ${treffer.some((r) => !r.klassiker) ? `<button id="w-einkauf">🛒 Einkaufsliste aus den Treffern</button>` : ""}
         ${wStapel.length ? `<button id="w-weiter">Weiter wischen</button>` : ""}
         <button id="w-neu" class="w-zweit">Neue Runde starten</button>
       </div>
@@ -225,6 +226,8 @@ async function wFertig() {
     document.getElementById("w-schliessen").click();
     gehe(nr);
   }));
+  const einkauf = document.getElementById("w-einkauf");
+  if (einkauf) einkauf.onclick = () => einkaufOeffnen(treffer.map((r) => r.id));
   const weiter = document.getElementById("w-weiter");
   if (weiter) weiter.onclick = () => wKarte();
   document.getElementById("w-neu").onclick = async () => {
