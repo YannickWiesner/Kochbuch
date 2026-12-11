@@ -14,7 +14,8 @@ const wInhalt = document.getElementById("w-inhalt");
 let wIch = localStorage.getItem("kochbuch-ich") || "";
 let wMeine = {};        // Stimmen dieser Sitzung: { rezeptId: 2 (Super-Like) | 1 | 0 }
 let wStapel = [];       // noch zu wischende Rezepte
-let wStand = null;      // zuletzt geladener Stand der Abstimmung
+let wStand = null;
+const wFuerEinkauf = new Set();   // im Ergebnis angetippte Treffer für die Einkaufsliste      // zuletzt geladener Stand der Abstimmung
 
 // Festes Super-Like-Abzeichen pro Person (config.js abzeichen); sonst Kürzel aus dem Namen
 const W_FARBEN = ["#c0392b", "#2f6fd6", "#8e44ad", "#16a085", "#d35400"];
@@ -234,9 +235,12 @@ async function wFertig() {
       <ul class="w-treffer">${treffer.map((r) => {
         const b = sichereUrl(r._vorschau || r.bild);
         const sup = superVon(r);
-        return `<li><a href="#" data-zu="${esc(r.id)}" class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}</a></li>`;
+        const an = wFuerEinkauf.has(r.id);
+        // Antippen wählt das Gericht für die Einkaufsliste aus; 📖 öffnet das Rezept. Klassiker haben keine Zutaten.
+        return `<li class="${an ? "gewaehlt" : ""}"><a href="#" ${r.klassiker ? `data-zu="${esc(r.id)}"` : `data-wahl="${esc(r.id)}" role="checkbox" aria-checked="${an}"`} class="${sup.length ? "mit-super" : ""}">${b ? `<img src="${esc(b)}" alt="">` : `<span class="w-mini">🍲</span>`}<strong>${esc(r.titel)}${r.klassiker ? `<small>Klassiker, ohne Zutaten</small>` : ""}</strong>${sup.length ? `<span class="w-supers">${sup.map(wAbzeichen).join("")}</span>` : ""}${r.klassiker ? "" : `<span class="w-haken" aria-hidden="true">✓</span>`}</a><button class="w-rezept" data-zu="${esc(r.id)}" aria-label="Rezept ${esc(r.titel)} öffnen">📖</button></li>`;
       }).join("")}</ul>
-      ${treffer.some((r) => !r.klassiker) ? `<button id="w-einkauf" class="w-einkauf">🛒 Einkaufsliste aus den Treffern</button>` : ""}
+      ${treffer.some((r) => !r.klassiker) ? `<p class="w-klein">Tippe die Gerichte an, die du kochen willst, und füg sie zur Einkaufsliste hinzu. 📖 öffnet das Rezept.</p>
+      <button id="w-einkauf" class="w-einkauf"></button>` : ""}
       <h3>Wer isst mit?</h3>
       ${wAuswahl(personen)}
       <p class="w-klein">Antippen, um jemanden dazu- oder rauszunehmen. Stimmen gehen dabei nicht verloren.</p>
@@ -255,8 +259,32 @@ async function wFertig() {
     document.getElementById("w-schliessen").click();
     gehe(nr);
   }));
+  // Auswahl für die Einkaufsliste
   const einkauf = document.getElementById("w-einkauf");
-  if (einkauf) einkauf.onclick = () => einkaufOeffnen(treffer.map((r) => r.id));
+  const trefferIds = treffer.filter((r) => !r.klassiker).map((r) => r.id);
+  [...wFuerEinkauf].forEach((id) => trefferIds.includes(id) || wFuerEinkauf.delete(id));
+  const einkaufKnopf = () => {
+    if (!einkauf) return;
+    const n = wFuerEinkauf.size;
+    einkauf.disabled = !n;
+    einkauf.textContent = n ? `🛒 ${n} ${n === 1 ? "Gericht" : "Gerichte"} zur Einkaufsliste hinzufügen` : "🛒 Erst Gerichte antippen";
+  };
+  einkaufKnopf();
+  wInhalt.querySelectorAll("[data-wahl]").forEach((a) => (a.onclick = (e) => {
+    e.preventDefault();
+    const id = a.dataset.wahl;
+    wFuerEinkauf.has(id) ? wFuerEinkauf.delete(id) : wFuerEinkauf.add(id);
+    const an = wFuerEinkauf.has(id);
+    a.closest("li").classList.toggle("gewaehlt", an);
+    a.setAttribute("aria-checked", an);
+    einkaufKnopf();
+  }));
+  if (einkauf) einkauf.onclick = () => {
+    einkaufHinzufuegen([...wFuerEinkauf], trefferIds);
+    wFuerEinkauf.clear();
+    einkaufKnopf();
+    wInhalt.querySelectorAll(".w-treffer li.gewaehlt").forEach((li) => li.classList.remove("gewaehlt"));
+  };
   const weiter = document.getElementById("w-weiter");
   if (weiter) weiter.onclick = () => wKarte();
   wAuswahlAktiv(personen, async (neu) => {
