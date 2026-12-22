@@ -1,5 +1,5 @@
 {
-  "gestartet": "2026-12-15T19:50:50.700Z",
+  "gestartet": "2026-12-22T07:24:10.472Z",
   "dabei": [
     "Mama & Pa",
     "Yannick",
@@ -7,37 +7,14 @@
   ],
   "stimmen": {
     "Jana": {
+      "kirsch-zimt-trilece": 0,
       "cremige-gochujang-ramen-mit-pak-choi-enoki": 0,
-      "gefuellte-paprika-mit-quinoa-feta": 1,
+      "gefuellte-paprika-mit-quinoa-feta": 0,
       "gnocchi-pfanne-mit-tomaten-sahne-sosse": 1,
       "halloumi-korma-mit-spinat": 0,
       "kartoffel-hack-topf-mit-paprika": 1,
-      "kartoffelpuffer-mit-apfelmus": 0,
-      "linsen-mit-spaetzle-und-saitenwuerstle": 1,
-      "mac-and-cheese-mit-karamellisierten-zwiebeln": 1,
-      "maultaschen-salat-mxd7614f": 1,
-      "nudeln-mit-wirsing": 1,
-      "pasta-alla-norma": 0,
-      "quinoa-pfanne-mit-brokkoli-pak-choi-erdnusssauce": 1,
-      "rosenkohl-schupfnudel-auflauf": 1,
-      "rotes-linsen-dal-mit-kokosmilch": 0,
-      "shakshuka-mit-feta": 0,
-      "suesskartoffel-auflauf-mit-veggie-hack-feta": 0,
-      "tortellini-al-forno": 0,
-      "vegetarische-rouladen-mit-rotweinsosse": 0,
-      "vegetarischer-wikingertopf": 0,
-      "vegetarisches-pilzgulasch-mit-raeuchertofu": 0,
-      "wirsingeintopf-mit-hackfleisch": 0,
-      "big-mac-salat": 0,
-      "risoni-salat-mit-halloumi": 1,
-      "suesskartoffel-linsen-eintopf-mit-spinat": 1,
-      "vegetarische-kaese-lauch-suppe": 1,
-      "vegetarische-lasagne-suppe": 1,
-      "klassiker-bolognese": 0,
-      "klassiker-flammkuchen": 0,
-      "klassiker-lasagne": 0,
-      "miraculi-mxdc3kbq": 0,
-      "pizza-selber-belegen-mxdc3cvf": 0
+      "kartoffelpuffer-mit-apfelmus": 1,
+      "linsen-mit-spaetzle-und-saitenwuerstle": 1
     }
   }
 }
