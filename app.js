@@ -552,7 +552,27 @@ async function rezepteLaden(token) {
     return { id, ...daten };
   }));
   try { localStorage.setItem("kochbuch-rezepte", JSON.stringify(neueAblage)); } catch {}
-  return alle.filter((r) => r && r.titel);
+  const gueltig = alle.filter((r) => r && r.titel);
+  await bilderZuordnen(token, gueltig);
+  return gueltig;
+}
+
+// Rezepte ohne eingetragenes Foto: Liegt in rezepte/bilder/ ein Foto mit dem Dateinamen
+// des Rezepts, wird es genommen. So lassen sich Fotos ergänzen, ohne das Rezept zu ändern.
+async function bilderZuordnen(token, liste) {
+  const ohne = liste.filter((r) => !r.bild);
+  if (!ohne.length) return;
+  try {
+    const antwort = await ghHolen(token, "rezepte/bilder");
+    if (!antwort) return;
+    const namen = new Set((await antwort.json()).map((d) => d.name));
+    for (const r of ohne) {
+      const name = [`${r.id}.jpg.enc`, `${r.id}.jpg`].find((n) => namen.has(n));
+      if (name) r.bild = `rezepte/bilder/${name}`;
+    }
+  } catch (e) {
+    if (e.message === "schluessel") throw e;   // sonst: Buch auch ohne diese Fotos öffnen
+  }
 }
 
 // Fotos nacheinander laden (auch im Gerätespeicher, Fotos bekommen bei Änderung einen neuen Namen)

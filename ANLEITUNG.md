@@ -18,7 +18,7 @@ und auf dem Handy entschlüsselt. Auch wer sich das Repo auf github.com ansieht,
 | `wischen.js` | „Was essen wir?" – Gerichte wischen |
 | `krypto.js` | AES-Verschlüsselung für das Familienpasswort |
 | `schluessel.html` | Werkzeug, um den GitHub-Schlüssel mit dem Familienpasswort zu verschlüsseln |
-| `verschluesseln.html` | Einmalig: alle vorhandenen Rezepte und Fotos verschlüsseln |
+| `verschluesseln.html` | Neu ins Repo gelegte Rezepte und Fotos verschlüsseln (Foto `rezepte/bilder/NAME.jpg` gehört zu `rezepte/NAME.json`) |
 | `inhalt-schluessel.json` | Der (selbst verschlüsselte) Schlüssel für Rezepte und Fotos – nicht löschen! |
 | `rezepte/*.json` | Die Rezepte, verschlüsselt (eine Datei pro Rezept) |
 | `rezepte/bilder/*.jpg.enc` | Die Fotos, verschlüsselt |
