@@ -5,5 +5,16 @@
     "Yannick",
     "Jana"
   ],
-  "stimmen": {}
+  "stimmen": {
+    "Yannick": {
+      "kirsch-zimt-trilece": 0,
+      "cremige-gochujang-ramen-mit-pak-choi-enoki": 0,
+      "gefuellte-paprika-mit-quinoa-feta": 1,
+      "gnocchi-pfanne-mit-tomaten-sahne-sosse": 1,
+      "halloumi-korma-mit-spinat": 0,
+      "kartoffel-hack-topf-mit-paprika": 1,
+      "kartoffelpuffer-mit-apfelmus": 1,
+      "linsen-mit-spaetzle-und-saitenwuerstle": 1
+    }
+  }
 }
