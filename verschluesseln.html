@@ -90,6 +90,8 @@
             if (!Object.keys(umbenannt).length) continue;
             rezept = await rezeptAuspacken(key, rezept);
           }
+          // Rezept ohne Foto: neues Foto mit gleichem Dateinamen fest eintragen
+          if (!rezept.bild) rezept.bild = umbenannt[e.path.replace(/^rezepte\/(.+)\.json$/, "rezepte/bilder/$1.jpg")] || "";
           if (umbenannt[rezept.bild]) rezept.bild = umbenannt[rezept.bild];
           log(`Rezept: ${e.path}`);
           neu.push({ path: e.path, mode: "100644", type: "blob", content: await rezeptVerpacken(key, rezept) });
