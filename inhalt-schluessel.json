@@ -2,9 +2,9 @@
   "hinweis": "Verschlüsselter Schlüssel für die Rezepte. Nicht löschen!",
   "perPasswort": {
     "runden": 600000,
-    "salz": "+FQkzvLo+quimPP7nU10MQ==",
-    "iv": "2sx4QEjeF4X2VnWk",
-    "daten": "w9sJZ3ayOOrFl6tK9zRMWeEldO+hAInaf1yII97hstkyNDIt29kZZQvlPT6FRW5xFbrk1KiKshYKnMU9"
+    "salz": "2SwrN3biGxvkB1yjGNFffw==",
+    "iv": "dn8sKze1//gfYizV",
+    "daten": "10/wgAAHTN/Aesk3cnqH5LjKiaSdk3WieRcSL3ZtqpeUFIKXSbvoexGg7LQn6BrjLBQgKr29NINzIKB3"
   },
-  "perToken": "VhLNfIPHOGq38GimZb4oDXEJU7NoKhhq9KAnPymXmlIcKlCP7wesC6dOMEsSthx091y1zsgSHe4qPh4N"
+  "perToken": "HDd6atQc6TyziLubMBUSlkDxGhMk+b9Z5mBaQHLnC0yXfKt6a9/d8yvaTj/ffenSqkV7Web3zzIjoy+O"
 }
